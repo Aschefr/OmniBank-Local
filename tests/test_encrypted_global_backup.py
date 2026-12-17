@@ -204,3 +204,36 @@ def test_profile_restore_locks_its_vault_only(setup):
     assert not VaultSessionManager.is_unlocked(profile_id="default")
     assert VaultSessionManager.is_unlocked(profile_id=setup["secret_id"])
     VaultSessionManager.lock_all()
+
+
+def test_fresh_install_names_and_old_backup_restores(setup, isolated_data):
+    """Installation neuve : base sesterix.db, sauvegardes au nouveau nom. Une sauvegarde d'avant le
+    changement de nom (omnibank.db dans l'archive) se restaure toujours dans la base du profil."""
+    client = TestClient(app)
+    assert pm.get_profile_db_path("default") == os.path.join(isolated_data, "sesterix.db")
+    archive = client.get("/api/backup/download")
+    assert archive.status_code == 200, archive.text
+    with zipfile.ZipFile(io.BytesIO(archive.content)) as z:
+        assert "sesterix.db" in z.namelist() and "omnibank.db" not in z.namelist()
+        db_bytes = z.read("sesterix.db")
+    old = io.BytesIO()
+    with zipfile.ZipFile(old, "w") as z:
+        z.writestr("omnibank.db", db_bytes)
+        z.writestr("uploads/marker.txt", "ancienne-sauvegarde")
+    res = client.post("/api/backup/upload", files={"file": ("old.zip", old.getvalue(), "application/zip")})
+    assert res.status_code == 200, res.text
+    assert not os.path.exists(os.path.join(isolated_data, "omnibank.db"))
+    assert _marker("default") == "ancienne-sauvegarde"
+
+    glob = client.get("/api/backup/download-all")
+    assert glob.status_code == 200, glob.text
+    with zipfile.ZipFile(io.BytesIO(glob.content)) as z:
+        assert "sesterix_backup.json" in z.namelist()
+        renamed = io.BytesIO()
+        with zipfile.ZipFile(renamed, "w") as out:
+            for name in z.namelist():
+                out.writestr("omnibank_backup.json" if name == "sesterix_backup.json" else name, z.read(name))
+    old_path = os.path.join(isolated_data, "old-global.zip")
+    with open(old_path, "wb") as f:
+        f.write(renamed.getvalue())
+    assert backup_archive.is_v2_archive(old_path)

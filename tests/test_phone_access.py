@@ -132,7 +132,7 @@ def test_unpaired_phone_is_sent_to_the_pairing_page(active):
     assert res.status_code == 303 and res.headers["location"] == "/pair"
     page = phone.get("/pair")
     assert page.status_code == 200 and "/api/phone-access/pair" in page.text
-    assert phone.get("/static/js/react/omnibank.js", follow_redirects=False).status_code == 303
+    assert phone.get("/static/js/react/sesterix.js", follow_redirects=False).status_code == 303
 
 
 @pytest.mark.parametrize("host", ["8.8.8.8", "100.101.102.103"])
@@ -223,7 +223,7 @@ def test_real_listener_opens_and_closes(engine, monkeypatch):
 def test_firewall_block_rules_are_spotted(engine, monkeypatch):
     monkeypatch.setattr(phone_access, "check_firewall", _REAL_CHECK)
     assert phone_access.check_firewall() == "unknown"          # hors appli Windows : rien à lire
-    monkeypatch.setattr(phone_access, "_engine_exe", lambda: r"C:\Program Files\Sesterix\resources\omnibank-api\omnibank-api.exe")
+    monkeypatch.setattr(phone_access, "_engine_exe", lambda: r"C:\Program Files\Sesterix\resources\sesterix-moteur\sesterix-moteur.exe")
     answers = iter(["2\n", "0\n"])
     monkeypatch.setattr(phone_access, "_powershell",
                         lambda script, timeout: SimpleNamespace(stdout=next(answers), returncode=0))
@@ -248,7 +248,7 @@ def test_status_rereads_a_stale_firewall_state(active, monkeypatch):
 
 def test_repair_replaces_block_rules_with_the_installer_rule(engine, monkeypatch):
     monkeypatch.setattr(phone_access, "check_firewall", _REAL_CHECK)
-    exe = r"C:\Program Files\Sesterix\resources\omnibank-api\omnibank-api.exe"
+    exe = r"C:\Program Files\Sesterix\resources\sesterix-moteur\sesterix-moteur.exe"
     monkeypatch.setattr(phone_access, "_engine_exe", lambda: exe)
     scripts = []
 
@@ -271,7 +271,7 @@ def test_repair_replaces_block_rules_with_the_installer_rule(engine, monkeypatch
 
 def test_repair_refused_by_windows_is_reported(engine, monkeypatch):
     monkeypatch.setattr(phone_access, "check_firewall", _REAL_CHECK)
-    monkeypatch.setattr(phone_access, "_engine_exe", lambda: r"C:\x\omnibank-api.exe")
+    monkeypatch.setattr(phone_access, "_engine_exe", lambda: r"C:\x\sesterix-moteur.exe")
     monkeypatch.setattr(phone_access, "_powershell", lambda script, timeout: SimpleNamespace(
         stdout="1", returncode=2 if "Start-Process" in script else 0))
     status = _pc().post("/api/phone-access/repair-firewall").json()
@@ -294,3 +294,14 @@ def test_device_names(ua, name):
 ])
 def test_home_network_addresses(host, home):
     assert phone_access.is_home_network_address(host) is home
+
+
+def test_two_writes_in_the_same_clock_tick_are_both_seen(engine, monkeypatch):
+    """Le disque peut donner la même date à deux écritures rapprochées : la seconde doit compter."""
+    real_stat = phone_access.os.stat
+    monkeypatch.setattr(phone_access.os, "stat", lambda path, *a, **k: SimpleNamespace(st_mtime_ns=1)
+                        if path == phone_access.SETTINGS_FILE and real_stat(path) else real_stat(path, *a, **k))
+    phone_access.set_enabled(True)
+    assert phone_access.is_enabled()
+    phone_access.set_enabled(False)
+    assert not phone_access.is_enabled()

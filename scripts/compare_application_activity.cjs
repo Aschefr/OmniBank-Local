@@ -16,7 +16,7 @@ async function compareApplicationActivity(browser,kind,lang,width) {
     const context=await browser.newContext({baseURL:url,viewport:{width,height:width===390?844:900},locale:lang,reducedMotion:'reduce'});
     try {
         const page=await context.newPage();let hits=0;
-        if(bundle) await page.route(u=>u.pathname==='/static/js/react/omnibank.js',r=>{hits++;return r.fulfill({path:bundle,contentType:'text/javascript'});});
+        if(bundle) await page.route(u=>u.pathname==='/static/js/react/sesterix.js',r=>{hits++;return r.fulfill({path:bundle,contentType:'text/javascript'});});
         if(kind==='candidate' && process.env.COMPARE_CANDIDATE_I18N)await page.route(u=>/^\/static\/i18n\/(fr|en)\.json$/.test(u.pathname),r=>r.fulfill({path:path.resolve(process.env.COMPARE_CANDIDATE_I18N,path.basename(new URL(r.request().url()).pathname)),contentType:'application/json'}));
         await openApp(page,{version:(await(await page.request.get('/api/version')).json()).version});
         await page.waitForFunction(()=>typeof window.app?.setLanguage==='function');

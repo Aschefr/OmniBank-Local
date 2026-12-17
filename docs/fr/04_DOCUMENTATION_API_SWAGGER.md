@@ -40,7 +40,7 @@ Cette documentation décrit l'ensemble des points d'accès (endpoints), formats 
 ## 1. Principes Généraux & Souveraineté des Données
 
 OmniBank Local est bâtie selon les principes stricts du **Local-First** et du **Zero-Cloud** :
-- **Stockage Local** : Toutes les écritures et lectures s'effectuent sur des bases de données SQLite sur votre machine (`data/omnibank.db` ou profil dédié).
+- **Stockage Local** : Toutes les écritures et lectures s'effectuent sur des bases de données SQLite sur votre machine (`data/sesterix.db` ou profil dédié).
 - **Zéro Télémétrie** : Aucun log, token d'analyse ou paquet de statistiques n'est expédié vers l'extérieur.
 - **IA Hors-Ligne** : Toutes les requêtes d'enrichissement et de chat IA communiquent exclusivement avec l'instance locale d'**Ollama** (`http://localhost:11434`).
 - **Compatibilité OpenAPI 3.1** : L'intégralité du contrat d'API est formalisée selon le standard OpenAPI v3.1.0.

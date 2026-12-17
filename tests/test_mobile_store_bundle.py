@@ -22,7 +22,7 @@ def test_license_keys_cover_org_mode_texts():
 
 
 def test_strip_bundle_blanks_translations_and_fallbacks(tmp_path):
-    bundle = tmp_path / "omnibank.js"
+    bundle = tmp_path / "sesterix.js"
     bundle.write_text(
         'const fr={license_title:"Licence Mode Organisation",other:"Garde"};'
         'me("license_desc","Le mode organisation nécessite une licence.");'

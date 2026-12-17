@@ -11,6 +11,7 @@ from typing import Optional
 from urllib.parse import quote
 import json
 
+from app.app_paths import DB_FILE, db_member
 from app.database import get_db, get_engine, DATA_DIR, get_current_db_path, get_current_uploads_dir, dispose_engine
 from app.profile_manager import get_active_profile, load_profiles_data, ensure_profiles_initialized
 from app.services.backup_archive import build_global_archive, restore_global_archive, RestoreError
@@ -38,7 +39,7 @@ async def download_backup(db: Session = Depends(get_db)):
 
         with zipfile.ZipFile(tmp_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
             if os.path.exists(db_path):
-                zipf.write(db_path, arcname="omnibank.db")
+                zipf.write(db_path, arcname=DB_FILE)
 
             if os.path.exists(attachments_dir):
                 for root, dirs, files in os.walk(attachments_dir):
@@ -88,8 +89,9 @@ async def upload_backup(file: UploadFile = File(...)):
         os.makedirs(target_dir, exist_ok=True)
 
         with zipfile.ZipFile(tmp_path, 'r') as zip_ref:
-            if "omnibank.db" not in zip_ref.namelist():
-                raise HTTPException(status_code=400, detail="Le backup ne contient pas omnibank.db.")
+            db_name = db_member(zip_ref.namelist())
+            if db_name is None:
+                raise HTTPException(status_code=400, detail="Le backup ne contient pas de base de données (sesterix.db).")
 
             # Rejeter les archives globales (tous profils) pour éviter une restauration croisée
             if "profiles.json" in zip_ref.namelist():
@@ -118,9 +120,11 @@ async def upload_backup(file: UploadFile = File(...)):
                         detail=f"Archive ZIP suspecte : chemin interdit détecté ({member})"
                     )
 
-            # Extraire omnibank.db et uploads dans le dossier du profil
+            # Base (ancien ou nouveau nom dans l'archive) vers la base du profil, puis les pièces jointes
+            with zip_ref.open(db_name) as src, open(db_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
             for member in zip_ref.namelist():
-                if member == "omnibank.db" or member.startswith("uploads/"):
+                if member.startswith("uploads/"):
                     zip_ref.extract(member, target_dir)
 
         from app.init_data import init_db

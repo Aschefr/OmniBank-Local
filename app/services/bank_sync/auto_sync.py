@@ -5,6 +5,7 @@ le filet anti-boucle des relevés automatiques, la détection 2FA et l'émission
 de notifications in-app enrichies.
 """
 
+from app.app_paths import env
 import json
 import logging
 import os
@@ -516,7 +517,7 @@ def trigger_manual_auto_sync(
         }
 
     # Isolation tests : en environnement pytest, neutraliser avant accès DB / thread réel
-    if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("OMNIBANK_ENABLE_TEST_BACKGROUND_SYNC"):
+    if os.environ.get("PYTEST_CURRENT_TEST") and not env("ENABLE_TEST_BACKGROUND_SYNC"):
         logger.info(f"[BankAutoSync] Environnement pytest actif : relevé d'arrière-plan neutralisé pour éviter la pollution.")
         return {
             "ok": True,

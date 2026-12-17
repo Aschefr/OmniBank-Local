@@ -165,7 +165,7 @@ async function run() {
                 try {
                     const page = await context.newPage();
                     const bundle = index ? process.env.COMPARE_CANDIDATE_BUNDLE : process.env.COMPARE_BASELINE_BUNDLE;
-                    if (bundle) await page.route(url => url.pathname === '/static/js/react/omnibank.js',
+                    if (bundle) await page.route(url => url.pathname === '/static/js/react/sesterix.js',
                         route => route.fulfill({path:bundle,contentType:'text/javascript'}));
                     if (index && process.env.COMPARE_CANDIDATE_I18N) await page.route(url => /^\/static\/i18n\/(en|fr)\.json$/.test(url.pathname),
                         route => route.fulfill({path:path.join(process.env.COMPARE_CANDIDATE_I18N,path.basename(new URL(route.request().url()).pathname)),contentType:'application/json'}));

@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SPEC = ROOT / "scripts" / "packaging" / "omnibank-api.spec"
+SPEC = ROOT / "scripts" / "packaging" / "sesterix-moteur.spec"
 RELEASE = ROOT / "scripts" / "release.ps1"
 
 

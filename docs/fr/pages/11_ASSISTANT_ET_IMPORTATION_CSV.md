@@ -67,4 +67,4 @@ Une grille interactive liste l'ensemble des lignes prêtes à l'import. Pour cha
 - **Calcul de l'Écart de Rapprochement** : L'assistant calcule en temps réel le solde théorique de fin de période. Lorsque la sélection des lignes coche exactement les opérations de la période, l'**Écart de Rapprochement s'annule (0,00 €)** en vert, confirmant un équilibre parfait avec votre relevé bancaire.
 
 ### 💾 Étape 5 : Validation & Insertion SQL
-- **Bouton "Enregistrer l'importation" (`btnSaveImport`)** : Valide l'importation. Les transactions cochées sont enregistrées de façon atomique dans SQLite `omnibank.db`, et les soldes du compte destinataire sont recalculés instantanément.
+- **Bouton "Enregistrer l'importation" (`btnSaveImport`)** : Valide l'importation. Les transactions cochées sont enregistrées de façon atomique dans SQLite `sesterix.db`, et les soldes du compte destinataire sont recalculés instantanément.

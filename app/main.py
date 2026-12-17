@@ -1,3 +1,4 @@
+from app.app_paths import env
 import sys
 import os
 import re as _re
@@ -268,7 +269,7 @@ app = FastAPI(
 # - La boucle locale (localhost, 127.0.0.1, ::1, testserver, tauri.localhost)
 # - Les réseaux locaux privés (192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, .local, .lan, hostname)
 # - Tailscale (plage CGNAT 100.64.0.0/10, ULA IPv6, domaines MagicDNS *.ts.net, *.tailscale.net)
-# - Tout hôte supplémentaire configuré via OMNIBANK_ALLOWED_HOSTS
+# - Tout hôte supplémentaire configuré via SESTERIX_ALLOWED_HOSTS (ancien nom : OMNIBANK_ALLOWED_HOSTS)
 import ipaddress
 import socket
 from starlette.datastructures import Headers
@@ -337,7 +338,7 @@ def _is_allowed_host(host_header: str) -> bool:
         return True
 
     # 6. Hôtes personnalisés déclarés via variable d'environnement
-    extra_hosts = os.environ.get("OMNIBANK_ALLOWED_HOSTS", "")
+    extra_hosts = env("ALLOWED_HOSTS", "")
     if extra_hosts:
         allowed_extras = {h.strip().lower() for h in extra_hosts.split(",") if h.strip()}
         if host in allowed_extras:

@@ -59,5 +59,5 @@ Toutes les fiches de documentation s'appuient sur les captures d'écran situées
 ## 🔒 Engagement Confidentialité & Hors-Ligne
 
 - **Aucune télémétrie** : Aucun paquet de données n'est envoyé à des serveurs tiers.
-- **Stockage Local** : Toutes vos transactions sont enregistrées dans le fichier local SQLite `omnibank.db`.
+- **Stockage Local** : Toutes vos transactions sont enregistrées dans le fichier local SQLite `sesterix.db`.
 - **IA Éthique & Privée** : L'IA utilise l'API Ollama s'exécutant sur votre propre ordinateur (par exemple `localhost:11434`).

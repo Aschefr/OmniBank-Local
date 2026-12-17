@@ -87,6 +87,6 @@ def test_frontend_android_guards_present():
     """Le shell distribué charge le bundle qui déclare le client ; les parcours sont testés dans Playwright."""
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     scripts = re.findall(r'<script[^>]+src="([^"?]+)', page)
-    assert "/static/js/react/omnibank.js" in scripts
-    bundle = (ROOT / "static/js/react/omnibank.js").read_bytes()
+    assert "/static/js/react/sesterix.js" in scripts
+    bundle = (ROOT / "static/js/react/sesterix.js").read_bytes()
     assert b"X-OmniBank-Platform" in bundle

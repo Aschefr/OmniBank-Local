@@ -64,7 +64,7 @@ To populate your accounts without tedious manual entry:
 
 ## 5. Backup, Restore & SQLite Database Export
 
-Your financial records are 100% local and stored in the SQLite database file `omnibank.db`.
+Your financial records are 100% local and stored in the SQLite database file `sesterix.db`.
 
 ### Manual Backup Export:
 1. Go to **Settings / Configuration** (gear icon ⚙️).

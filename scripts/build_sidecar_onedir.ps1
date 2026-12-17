@@ -6,16 +6,13 @@ param(
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
-Write-Host "=== OmniBank Sidecar Builder (spec) ===" -ForegroundColor Cyan
+Write-Host "=== Sesterix engine builder (spec) ===" -ForegroundColor Cyan
 Write-Host "Project root: $ProjectRoot"
 
 # Target directory name
-$DirName = "omnibank-api"
-$ExeName = "omnibank-api.exe"
-$SpecFile = Join-Path $ProjectRoot "scripts\packaging\omnibank-api.spec"
-if (-not (Test-Path $SpecFile)) {
-    $SpecFile = Join-Path $ProjectRoot "build\omnibank-api.spec"
-}
+$DirName = "sesterix-moteur"
+$ExeName = "sesterix-moteur.exe"
+$SpecFile = Join-Path $ProjectRoot "scripts\packaging\sesterix-moteur.spec"
 
 if (-not $SkipBuild) {
     Write-Host "`n[1/3] Building sidecar with PyInstaller spec..." -ForegroundColor Yellow
@@ -55,8 +52,11 @@ if (-not $SkipBuild) {
 
 Write-Host "`n[2/3] Copying sidecar to Tauri resources directory..." -ForegroundColor Yellow
 
-$ResourcesDir = Join-Path $ProjectRoot "src-tauri\resources\omnibank-api"
+$ResourcesDir = Join-Path $ProjectRoot "src-tauri\resources\$DirName"
 if (Test-Path $ResourcesDir) { Remove-Item -Recurse -Force $ResourcesDir }
+# Ancien nom du moteur : sinon l'installateur l'embarquerait en plus du nouveau.
+$LegacyResourcesDir = Join-Path $ProjectRoot "src-tauri\resources\omnibank-api"
+if (Test-Path $LegacyResourcesDir) { Remove-Item -Recurse -Force $LegacyResourcesDir }
 New-Item -ItemType Directory -Force -Path (Split-Path $ResourcesDir) | Out-Null
 
 $SourceDir = Join-Path $ProjectRoot "dist\$DirName"

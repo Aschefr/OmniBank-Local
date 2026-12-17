@@ -83,6 +83,9 @@ def _write(data: dict) -> None:
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(tmp, SETTINGS_FILE)
+    # Deux écritures dans le même tic d'horloge du disque gardent la même date : sans cela, la lecture
+    # suivante rendrait l'ancienne copie (accès éteint qui resterait ouvert).
+    _file_cache.update(mtime=os.stat(SETTINGS_FILE).st_mtime_ns, data=json.loads(json.dumps(data)))
 
 
 def is_enabled() -> bool:

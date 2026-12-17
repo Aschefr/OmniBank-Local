@@ -40,7 +40,7 @@ This documentation describes all endpoints, data structures, headers, and behavi
 ## 1. Core Principles & Data Sovereignty
 
 OmniBank Local is strictly architected on **Local-First** and **Zero-Cloud** principles:
-- **Local Storage**: All reads and writes target local SQLite databases on your physical drive (`data/omnibank.db` or dedicated profile DB).
+- **Local Storage**: All reads and writes target local SQLite databases on your physical drive (`data/sesterix.db` or dedicated profile DB).
 - **Zero Telemetry**: No telemetry, analytics token, or external packet is transmitted.
 - **Offline AI**: All enrichment and AI chat calls communicate solely with your local **Ollama** daemon (`http://localhost:11434`).
 - **OpenAPI 3.1 Standard**: Complete API schemas are strictly documented in OpenAPI v3.1.0 format.

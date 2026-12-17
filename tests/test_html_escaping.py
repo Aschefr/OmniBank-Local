@@ -24,7 +24,7 @@ def _js_files():
 
 def test_pages_carry_the_content_security_policy():
     client = TestClient(app)
-    for path in ("/", "/static/js/react/omnibank.js", "/api/health"):
+    for path in ("/", "/static/js/react/sesterix.js", "/api/health"):
         assert client.get(path).headers.get("content-security-policy") == CONTENT_SECURITY_POLICY
     # Pas de script ni d'envoi de données vers un autre site
     directives = dict(d.split(" ", 1) for d in CONTENT_SECURITY_POLICY.split("; "))

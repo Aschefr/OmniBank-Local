@@ -36,7 +36,7 @@ OmniBank Local uses a high-performance, autonomous **local-first Desktop / Web**
            v                                             v
 +-----------------------+                     +-----------------------+
 |  SQLite Database      |                     |  OLLAMA Instance      |
-|  (omnibank.db)        |                     |  (Offline Local LLM)  |
+|  (sesterix.db)        |                     |  (Offline Local LLM)  |
 +-----------------------+                     +-----------------------+
 ```
 
@@ -44,7 +44,7 @@ OmniBank Local uses a high-performance, autonomous **local-first Desktop / Web**
 
 ## 💾 SQLite Database Schema
 
-The SQLite database `omnibank.db` relies on a normalized relational schema via SQLAlchemy ORM models:
+The SQLite database `sesterix.db` relies on a normalized relational schema via SQLAlchemy ORM models:
 
 ### Main Tables:
 1. `accounts`: Bank accounts (`id`, `name`, `type` ['Checking', 'Savings'...], `initial_balance`, `is_closed`, `color`).

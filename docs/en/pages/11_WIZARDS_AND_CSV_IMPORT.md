@@ -73,4 +73,4 @@ An interactive preview grid lists all parsed rows. Users can edit values directl
 - **Reconciliation Difference Calculation**: Calculates real-time theoretical ending balance. When selected rows match statement lines exactly, the **Reconciliation Difference reaches 0.00 €** in green, confirming 100% balance agreement with your bank.
 
 ### 💾 Step 5: Validation & SQL Insertion
-- **"Save Import" Button (`btnSaveImport`)**: Confirms import. Selected transactions write atomically to SQLite `omnibank.db`, and account balances update instantly.
+- **"Save Import" Button (`btnSaveImport`)**: Confirms import. Selected transactions write atomically to SQLite `sesterix.db`, and account balances update instantly.

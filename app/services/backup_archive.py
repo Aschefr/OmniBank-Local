@@ -2,7 +2,8 @@
 app/services/backup_archive.py — Sauvegarde / restauration globale (tous les profils).
 
 Format 2 :
-    omnibank_backup.json        manifeste (format, profils chiffrés, profils ignorés)
+    sesterix_backup.json        manifeste (omnibank_backup.json dans les archives d'avant le changement de nom)
+                                (format, profils chiffrés, profils ignorés)
     profiles.json               sans secrets cassables hors-ligne (voir _archive_profile_entry)
     <fichiers des profils sans PIN, aux mêmes chemins que dans DATA_DIR>
     encrypted/<profile_id>.omnienc   profils protégés par PIN, chiffrés (backup_crypto)
@@ -18,6 +19,7 @@ import zipfile
 from datetime import datetime
 from typing import Dict, List, Optional
 
+from app.app_paths import default_db_file
 from app.database import DATA_DIR, get_engine, dispose_engine
 from app.profile_manager import (
     load_profiles_data, _save_profiles_data, ensure_profiles_initialized,
@@ -27,7 +29,8 @@ from app.services import backup_crypto, pin_session
 
 logger = logging.getLogger(__name__)
 
-MANIFEST = "omnibank_backup.json"
+MANIFEST = "sesterix_backup.json"
+LEGACY_MANIFEST = "omnibank_backup.json"
 FORMAT_VERSION = 2
 PROTECTION_FIELDS = ("pin_hash", "pin_salt", "recovery_hash", "recovery_salt", "backup_keys", "backup_key_id")
 
@@ -58,7 +61,7 @@ def _profile_files(profile: dict) -> List[tuple]:
                 for name in names:
                     add_file(os.path.join(root, name))
 
-    db_rel = profile.get("db_path", "omnibank.db")
+    db_rel = profile.get("db_path") or default_db_file(DATA_DIR)
     db_dir = os.path.dirname(db_rel)
     if db_dir:
         add_tree(os.path.join(DATA_DIR, db_dir))
@@ -132,7 +135,8 @@ def build_global_archive(zip_path: str) -> dict:
 def is_v2_archive(zip_path: str) -> bool:
     try:
         with zipfile.ZipFile(zip_path) as z:
-            return MANIFEST in z.namelist()
+            names = z.namelist()
+            return MANIFEST in names or LEGACY_MANIFEST in names
     except Exception:
         return False
 
@@ -249,7 +253,7 @@ def restore_global_archive(zip_path: str, provided: Optional[Dict[str, dict]]) -
             dispose_engine(pid)
 
         for member in names:
-            if member in (MANIFEST, "profiles.json") or member.startswith("encrypted/"):
+            if member in (MANIFEST, LEGACY_MANIFEST, "profiles.json") or member.startswith("encrypted/"):
                 continue
             if _belongs_to(member, [archived_by_id[pid] for pid, m in plan.items() if m == "plain"]) \
                     or not _belongs_to(member, list(archived_by_id.values())):
@@ -304,7 +308,7 @@ def restore_global_archive(zip_path: str, provided: Optional[Dict[str, dict]]) -
 def _belongs_to(member: str, profiles: List[dict]) -> bool:
     """Le chemin d'archive appartient-il aux fichiers de l'un de ces profils ?"""
     for p in profiles:
-        db_rel = p.get("db_path", "omnibank.db")
+        db_rel = p.get("db_path") or default_db_file(DATA_DIR)
         db_dir = os.path.dirname(db_rel)
         roots = [p.get("uploads_dir", "uploads").rstrip("/") + "/"]
         if db_dir:

@@ -35,10 +35,23 @@ if ($proc.ExitCode -ne 0) {
     exit 1
 }
 
-# Chercher omnibank-api.exe dans les fichiers extraits
-$FoundExe = Get-ChildItem -Path $ExtractDir -Recurse -Filter "omnibank-api.exe" | Select-Object -First 1
+# Une installation neuve ne doit contenir aucun fichier a l'ancien nom (OmniBank)
+$Legacy = Get-ChildItem -Path $ExtractDir -Recurse | Where-Object { $_.Name -match 'omnibank' } | Select-Object -First 3
+if ($Legacy) {
+    Write-Host "ERREUR CRITIQUE : le MSI contient encore l'ancien nom : $($Legacy.Name -join ', ')" -ForegroundColor Red
+    Remove-Item -Recurse -Force $ExtractDir -ErrorAction SilentlyContinue
+    exit 1
+}
+if (-not (Get-ChildItem -Path $ExtractDir -Recurse -Filter "Sesterix.exe" | Select-Object -First 1)) {
+    Write-Host "ERREUR CRITIQUE : Sesterix.exe introuvable dans le MSI extrait !" -ForegroundColor Red
+    Remove-Item -Recurse -Force $ExtractDir -ErrorAction SilentlyContinue
+    exit 1
+}
+
+# Chercher le moteur dans les fichiers extraits
+$FoundExe = Get-ChildItem -Path $ExtractDir -Recurse -Filter "sesterix-moteur.exe" | Select-Object -First 1
 if (-not $FoundExe) {
-    Write-Host "ERREUR CRITIQUE : omnibank-api.exe introuvable dans le MSI extrait !" -ForegroundColor Red
+    Write-Host "ERREUR CRITIQUE : sesterix-moteur.exe introuvable dans le MSI extrait !" -ForegroundColor Red
     Remove-Item -Recurse -Force $ExtractDir -ErrorAction SilentlyContinue
     exit 1
 }

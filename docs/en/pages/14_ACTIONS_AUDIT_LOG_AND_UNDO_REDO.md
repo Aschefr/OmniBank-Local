@@ -1,7 +1,7 @@
 # 🕓 Documentation Page: Actions Audit Log & Undo / Redo
 
 The **Actions Audit Log** (`static/js/views/history_manager.js`) and the global **Undo / Redo** engine provide end-to-end auditability and instant reversibility for every change performed across OmniBank Local.
-
+
 
 ![Actions log](../../../screenshots/12_actions_historique.png)
 *The Actions page: every change, its author and its Undo button.*
@@ -63,7 +63,7 @@ Clicking on any log row opens a detailed before/after diff inspector:
 When operating under an association or works council structure (Organization Mode with a valid license key):
 - Every mutation records the currently active user profile selected in the header (`created_by`, `modified_by`).
 - The log provides definitive proof of who approved a wire transfer, adjusted an envelope cap, or reconciled an official bank statement.
-- Audit data remains strictly local in the `omnibank.db` SQLite database and is fully preserved during system backup exports.
+- Audit data remains strictly local in the `sesterix.db` SQLite database and is fully preserved during system backup exports.
 
 ---
 

@@ -36,7 +36,7 @@ OmniBank Local s'appuie sur une architecture hybride **Desktop / Web local-first
            v                                             v
 +-----------------------+                     +-----------------------+
 |  Base SQLite          |                     |  Instance OLLAMA      |
-|  (omnibank.db)        |                     |  (LLM Local Off-line) |
+|  (sesterix.db)        |                     |  (LLM Local Off-line) |
 +-----------------------+                     +-----------------------+
 ```
 
@@ -44,7 +44,7 @@ OmniBank Local s'appuie sur une architecture hybride **Desktop / Web local-first
 
 ## 💾 Schéma de la Base de Données SQLite
 
-La base de données SQLite `omnibank.db` s'appuie sur un schéma relationnel normalisé avec SQLAlchemy :
+La base de données SQLite `sesterix.db` s'appuie sur un schéma relationnel normalisé avec SQLAlchemy :
 
 ### Tables Principales :
 1. `accounts` : Comptes bancaires (id, name, type ['Compte courant', 'Livret'...], initial_balance, is_closed, color).

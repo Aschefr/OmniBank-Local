@@ -8,7 +8,7 @@ Ce document analyse en profondeur le code source, le fonctionnement interne et l
 
 ### 1. Détection de l'état d'initialisation
 Au démarrage du serveur FastAPI (`app/main.py`), la fonction d'initialisation vérifie si la base de données SQLite existe et si des comptes bancaires sont configurés :
-- Fichier SQLite : `omnibank.db` (géré par SQLAlchemy via `app/database.py`).
+- Fichier SQLite : `sesterix.db` (géré par SQLAlchemy via `app/database.py`).
 - Si aucun compte n'est détecté dans la table `accounts`, l'API renvoie le statut `setup_required = True`.
 - Le frontend Vanilla JS (`static/js/app.js`) intercepte ce statut et affiche l'écran plein de l'**Assistant d'Initialisation** (`static/js/views/setup_wizard.js`).
 
@@ -77,14 +77,14 @@ OmniBank Local garantit que l'utilisateur est le seul propriétaire de ses donn�
 ### 2. Sauvegarde du Profil Actif (`app/routers/backup.py`)
 Lorsque l'utilisateur clique sur **"Télécharger Sauvegarde Complète (ZIP)"** (`GET /api/backup/download`) :
 1. Le backend force un point de contrôle SQLite (`PRAGMA wal_checkpoint`) pour que le fichier de base soit complet.
-2. Il génère une archive `omnibank_<profil>_backup_<date>_<heure>.zip` contenant, pour le **profil actif uniquement** :
-   - `omnibank.db` : la base de données SQLite du profil (opérations, comptes, catégories, budgets, réglages…) ;
+2. Il génère une archive `sesterix_<profil>_backup_<date>_<heure>.zip` contenant, pour le **profil actif uniquement** :
+   - `sesterix.db` : la base de données SQLite du profil (opérations, comptes, catégories, budgets, réglages…) ;
    - `uploads/` : les pièces jointes du profil.
 3. Le fichier ZIP est transmis en téléchargement direct au client (navigateur ou application Tauri).
 
 ### 3. Restauration du Profil Actif
 - L'utilisateur envoie une archive `.zip` via **"Restaurer Sauvegarde (ZIP)"** (`POST /api/backup/upload`).
-- L'archive doit contenir `omnibank.db` ; une archive globale (contenant `profiles.json`) est refusée et doit passer par **"Restaurer tous les profils"**.
+- L'archive doit contenir `sesterix.db` ; une archive globale (contenant `profiles.json`) est refusée et doit passer par **"Restaurer tous les profils"**.
 - La base et les pièces jointes du profil actif sont remplacées, puis les connexions SQLAlchemy sont réinitialisées sans redémarrer le serveur.
 
 ### 4. Sauvegarde Globale & Profils Protégés par PIN (`app/services/backup_archive.py`)

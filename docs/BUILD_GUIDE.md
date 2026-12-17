@@ -24,13 +24,13 @@
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│  OmniBank.exe (Tauri / Rust)                         │
-│  ├── Spawne omnibank-api.exe au démarrage            │
+│  Sesterix.exe (Tauri / Rust)                         │
+│  ├── Spawne sesterix-moteur.exe au démarrage            │
 │  ├── Affiche WebView → http://127.0.0.1:8434         │
 │  ├── Vérifie les mises à jour (3s après démarrage)   │
-│  └── Tue omnibank-api.exe à la fermeture             │
+│  └── Tue sesterix-moteur.exe à la fermeture             │
 ├──────────────────────────────────────────────────────┤
-│  omnibank-api.exe (PyInstaller / Python)             │
+│  sesterix-moteur.exe (PyInstaller / Python)             │
 │  ├── Serveur FastAPI sur le port 8434                │
 │  ├── Sert les fichiers statiques (bundled)           │
 │  └── Lit/écrit dans %APPDATA%/OmniBank/              │
@@ -42,7 +42,7 @@
 ```
 
 **Point clé** : les données utilisateur sont dans `%APPDATA%/OmniBank/`,
-**jamais** dans le répertoire d'installation (`C:\Program Files\OmniBank\`).
+**jamais** dans le répertoire d'installation (`C:\Program Files\Sesterix\`).
 Cela garantit la persistance lors des mises à jour/réinstallations.
 
 ---
@@ -96,7 +96,7 @@ OmniBank-Local/
 │   ├── test_msi_smoke.ps1        # Validation automatisee MSI par extraction administrative
 │   ├── release.ps1               # Script de release automatise (build+smoke tests+sign+push)
 │   ├── packaging/
-│   │   └── omnibank-api.spec     # Specification PyInstaller versionnee (assets & hidden imports)
+│   │   └── sesterix-moteur.spec     # Specification PyInstaller versionnee (assets & hidden imports)
 │   └── gen-keys/                 # Outil Rust de signature (remplace rsign2)
 │       ├── src/main.rs
 │       └── Cargo.toml
@@ -110,7 +110,7 @@ OmniBank-Local/
     │   └── default.json          # Permissions (shell, updater, app, dialog)
     ├── icons/                    # Icones (32px, 128px, 256px, ICO)
     ├── resources/                # Sidecar et assets embarques (PyInstaller --onedir)
-    │   └── omnibank-api/
+    │   └── sesterix-moteur/
     ├── .tauri-private-key        # Cle privee updater (gitignored, NE PAS PERDRE)
     └── .tauri-public-key         # Cle publique updater
 ```
@@ -119,7 +119,7 @@ OmniBank-Local/
 
 ## Étape 1 — Build du Sidecar (PyInstaller spec & --onedir)
 
-Le script `scripts/build_sidecar_onedir.ps1` utilise la spécification versionnée `scripts/packaging/omnibank-api.spec` :
+Le script `scripts/build_sidecar_onedir.ps1` utilise la spécification versionnée `scripts/packaging/sesterix-moteur.spec` :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\build_sidecar_onedir.ps1
@@ -127,17 +127,17 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_sidecar_onedir.ps1
 
 ### Ce que fait le script :
 
-1. Appelle PyInstaller avec le fichier spec versionné `scripts/packaging/omnibank-api.spec` en mode `--onedir`
+1. Appelle PyInstaller avec le fichier spec versionné `scripts/packaging/sesterix-moteur.spec` en mode `--onedir`
 2. Inclut les fichiers statiques (`static/`) ainsi que les presets et templates critiques
 3. Déclare tous les imports dynamiques nécessaires (uvicorn, fastapi, starlette, sqlalchemy, etc.)
-4. Copie le dossier complet dans `src-tauri/resources/omnibank-api/`
+4. Copie le dossier complet dans `src-tauri/resources/sesterix-moteur/`
 5. **Smoke Test Sidecar automatique (Étape 4/4)** : Démarre le sidecar compilé en arrière-plan, vérifie la réponse HTTP 200 sur `http://127.0.0.1:8434/api/health`, et stoppe le build en cas de crash ou d'erreur.
 
 ### Vérification manuelle du sidecar
 
 ```powershell
 # Lancer le sidecar manuellement
-.\src-tauri\resources\omnibank-api\omnibank-api.exe
+.\src-tauri\resources\sesterix-moteur\sesterix-moteur.exe
 
 # Dans un autre terminal, tester
 Invoke-WebRequest http://127.0.0.1:8434/api/health
@@ -155,7 +155,7 @@ npx tauri build
 ### Ce que fait la commande :
 
 1. Compile le code Rust (`src-tauri/src/main.rs`) en mode release
-2. Empaquette le dossier sidecar `src-tauri/resources/omnibank-api` + les icônes
+2. Empaquette le dossier sidecar `src-tauri/resources/sesterix-moteur` + les icônes
 3. Génère le MSI via **WiX Toolset** (téléchargé automatiquement)
 4. Produit : `src-tauri/target/release/bundle/msi/OmniBank_X.Y.Z_x64_fr-FR.msi`
 
@@ -172,7 +172,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test_msi_smoke.ps1 "src-tauri
 ### Ce que fait ce Smoke Test MSI :
 
 1. **Extraction administrative** : Décompresse le MSI dans un dossier temporaire via `msiexec /a ... /qn TARGETDIR=...` (sans nécessiter de droits administrateur ni installer l'app).
-2. **Exécution du binaire embarqué** : Démarre `omnibank-api.exe` directement depuis les fichiers extraits du MSI.
+2. **Exécution du binaire embarqué** : Démarre `sesterix-moteur.exe` directement depuis les fichiers extraits du MSI.
 3. **Health Check HTTP** : Interroge `http://127.0.0.1:8434/api/health`.
 4. **Verdict & Nettoyage** : Si le binaire extrait crashe ou timeout, le script affiche la stacktrace stderr et interrompt toute tentative de publication. Si le test réussit, il nettoie les fichiers temporaires et certifie le MSI à 100%.
 
@@ -180,8 +180,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test_msi_smoke.ps1 "src-tauri
 
 | Fichier | Taille typique |
 |---------|---------------|
-| `omnibank-api-*.exe` (sidecar) | ~50 MB |
-| `omnibank.exe` (Tauri wrapper) | ~15 MB |
+| `sesterix-moteur.exe` (sidecar) | ~50 MB |
+| `Sesterix.exe` (Tauri wrapper) | ~15 MB |
 | `OmniBank_*.msi` (installateur) | ~55 MB |
 
 ---
@@ -378,8 +378,8 @@ gh release create vX.Y.Z <msi_path> --title "OmniBank vX.Y.Z" --notes "Changelog
 ### Cycle de vie de l'application
 
 ```
-1. Utilisateur lance OmniBank.exe
-2. main.rs → spawn("omnibank-api") → lance omnibank-api.exe
+1. Utilisateur lance Sesterix.exe
+2. main.rs → lance resources\sesterix-moteur → lance sesterix-moteur.exe
 3. main.rs → boucle health check sur http://127.0.0.1:8434/api/health
    └── 30 tentatives × 500ms = 15s max
 4. Dès que le sidecar répond → window.show()
@@ -391,7 +391,7 @@ gh release create vX.Y.Z <msi_path> --title "OmniBank vX.Y.Z" --notes "Changelog
 7. Fermeture → RunEvent::Exit → kill_sidecar()
    ├── child.kill() (API Tauri)
    ├── taskkill /T /F /PID (arbre de processus)
-   └── taskkill /F /IM omnibank-api.exe (filet de sécurité)
+   └── taskkill /F /IM sesterix-moteur.exe (filet de sécurité)
 ```
 
 ### Résolution des chemins (PyInstaller)
@@ -434,8 +434,8 @@ Le build genere **deux** installateurs :
 
 | Fichier | Format | Mode | Emplacement d'installation |
 |---------|--------|------|---------------------------|
-| `OmniBank_x.y.z_x64_fr-FR.msi` | MSI (WiX) | Per-user | `%LOCALAPPDATA%\OmniBank\` |
-| `OmniBank_x.y.z_x64-setup.exe` | NSIS | **Per-machine** | `C:\Program Files\OmniBank\` |
+| `Sesterix_x.y.z_x64_fr-FR.msi` | MSI (WiX) | Per-user | `%LOCALAPPDATA%\OmniBank\` |
+| `Sesterix_x.y.z_x64-setup.exe` | NSIS | **Per-machine** | `C:\Program Files\Sesterix\` |
 
 - **MSI** : installation classique par session, sans droits admin.
 - **NSIS** : installation pour tous les utilisateurs Windows, **necessite UAC admin**.
@@ -490,7 +490,7 @@ pip install -r requirements.txt   # Installer dans le Python GLOBAL
 **Diagnostic** : Si le sidecar fait ~9 MB, les dépendances manquent.
 Un build correct produit ~50 MB.
 
-### 2. Processus omnibank-api.exe reste après fermeture
+### 2. Processus sesterix-moteur.exe reste après fermeture
 
 **Cause** : PyInstaller crée un arbre de processus (bootstrap.exe → python.exe).
 Un simple `kill()` ne tue que le parent, laissant l'enfant orphelin.
@@ -498,7 +498,7 @@ Un simple `kill()` ne tue que le parent, laissant l'enfant orphelin.
 **Solution** : Le `main.rs` actuel utilise un triple mécanisme de cleanup :
 - `child.kill()` via l'API Tauri
 - `taskkill /T /F /PID` pour tuer l'arbre complet (`/T` = tree kill)
-- `taskkill /F /IM omnibank-api.exe` en filet de sécurité par nom
+- `taskkill /F /IM sesterix-moteur.exe` en filet de sécurité par nom
 
 ### 3. La fenêtre ne s'affiche pas (app invisible)
 
@@ -508,15 +508,15 @@ reste cachée (`visible: false`). Après 15s, elle s'affiche avec une page d'err
 **Diagnostic** :
 ```powershell
 # Lancer l'app depuis un terminal pour voir les erreurs
-& "C:\Program Files\OmniBank\omnibank.exe"
+& "C:\Program Files\Sesterix\Sesterix.exe"
 
 # Ou tester le sidecar directement
-& "C:\Program Files\OmniBank\omnibank-api.exe"
+& "C:\Program Files\Sesterix\sesterix-moteur.exe"
 ```
 
 ### 4. Conflit de port 8434
 
-**Cause** : Un processus omnibank-api orphelin occupe déjà le port.
+**Cause** : Un processus sesterix-moteur orphelin (ou omnibank-api, son ancien nom) occupe déjà le port.
 
 **Solution** :
 ```powershell
@@ -603,15 +603,15 @@ utiliser `std::thread::spawn` pour eviter de deadlock le runtime async (voir #18
 
 ### 13. L'installeur MSI stalle à "Collecte des informations nécessaires"
 
-**Cause** : `omnibank-api.exe` (sidecar) tourne encore quand le MSI essaie de
+**Cause** : `sesterix-moteur.exe` (sidecar) tourne encore quand le MSI essaie de
 remplacer les fichiers. Le MSI attend que le fichier soit libéré → stall.
 
 **Solution** : Le callback `on_before_install` de `download_and_install()` doit
-appeler `kill_sidecar()` + `taskkill /F /IM omnibank-api.exe` avant l'install :
+appeler `kill_sidecar()` + `taskkill /F /IM sesterix-moteur.exe` avant l'install :
 ```rust
 move || {
     kill_sidecar(&state);
-    let _ = Command::new("taskkill").args(["/F", "/IM", "omnibank-api.exe"]).output();
+    let _ = Command::new("taskkill").args(["/F", "/IM", "sesterix-moteur.exe"]).output();
     std::thread::sleep(Duration::from_millis(500));
 }
 ```
@@ -625,18 +625,18 @@ brut → le décodage base64 échoue ou produit des données corrompues.
 **Solution** : Utiliser `scripts/gen-keys` qui produit les clés au format natif
 minisign, puis base64-encoder le résultat pour `tauri.conf.json` et `latest.json`.
 
-### 15. Doublons omnibank-api.exe après mise à jour
+### 15. Doublons sesterix-moteur.exe après mise à jour
 
 **Cause** : Après un update, `app.restart()` relance l'app mais l'ancien
-`omnibank-api.exe` n'a pas été tué (ou a survécu au `kill_sidecar()`).
+`sesterix-moteur.exe` n'a pas été tué (ou a survécu au `kill_sidecar()`).
 Le nouveau process spawn un 2ème sidecar → doublons.
 
 **Solution** : Au démarrage dans `setup()`, **avant** de spawner le sidecar,
-exécuter `taskkill /F /IM omnibank-api.exe` pour nettoyer les orphelins :
+exécuter `taskkill /F /IM sesterix-moteur.exe` pour nettoyer les orphelins :
 ```rust
 // Dans setup(), avant le spawn
 let _ = std::process::Command::new("taskkill")
-    .args(["/F", "/IM", "omnibank-api.exe"])
+    .args(["/F", "/IM", "sesterix-moteur.exe"])
     .creation_flags(0x08000000)
     .output();
 std::thread::sleep(Duration::from_millis(300));

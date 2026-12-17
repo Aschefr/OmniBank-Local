@@ -118,7 +118,7 @@ Write-Host "  iOS project.pbxproj: $Version (Android lit package.json)" -Foregro
 if (-not $SkipSidecar) {
     Write-Host "`n[2/8] Building sidecar (PyInstaller)..." -ForegroundColor Yellow
     & powershell -ExecutionPolicy Bypass -File ".\scripts\build_sidecar_onedir.ps1"
-    $sidecarPath = "src-tauri\resources\omnibank-api"
+    $sidecarPath = "src-tauri\resources\sesterix-moteur"
     if (-not (Test-Path $sidecarPath)) {
         Write-Host "ERROR: Sidecar not found at $sidecarPath" -ForegroundColor Red
         exit 1
@@ -132,7 +132,7 @@ if (-not $SkipSidecar) {
 
 # --- Step 2b: Validate sidecar with smoke test ---
 Write-Host "`n[2b/8] Verifying sidecar health (Smoke Test)..." -ForegroundColor Yellow
-$sidecarExe = Join-Path $ProjectRoot "src-tauri\resources\omnibank-api\omnibank-api.exe"
+$sidecarExe = Join-Path $ProjectRoot "src-tauri\resources\sesterix-moteur\sesterix-moteur.exe"
 if (-not (Test-Path $sidecarExe)) {
     Write-Host "ERROR: Sidecar executable not found at $sidecarExe" -ForegroundColor Red
     exit 1

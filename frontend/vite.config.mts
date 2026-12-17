@@ -12,7 +12,7 @@ export default defineConfig({
             entry: 'frontend/main.tsx',
             name: 'OmniBankReact',
             formats: ['iife'],
-            fileName: () => 'omnibank.js',
+            fileName: () => 'sesterix.js',
         },
     },
 });

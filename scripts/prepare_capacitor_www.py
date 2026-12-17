@@ -128,7 +128,7 @@ def main():
         for name in os.listdir(i18n_dir):
             if name.endswith(".json"):
                 strip_i18n_json(os.path.join(i18n_dir, name), keys)
-        bundle = os.path.join(base, "js", "react", "omnibank.js")
+        bundle = os.path.join(base, "js", "react", "sesterix.js")
         if os.path.exists(bundle):
             n = strip_bundle(bundle, keys)
             print(f"[Capacitor] {os.path.relpath(bundle, ROOT_DIR)} : {n} texte(s) de licence vidé(s).")

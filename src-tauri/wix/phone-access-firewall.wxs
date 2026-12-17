@@ -2,7 +2,7 @@
 <!--
   Accès depuis le téléphone : règle du pare-feu Windows posée à l'installation (droits administrateur déjà
   accordés), pour que le réglage de l'appli n'ait jamais à les redemander.
-  La règle ne laisse entrer que le moteur de Sesterix (omnibank-api.exe), sur le port TCP 8434, depuis le
+  La règle ne laisse entrer que le moteur de Sesterix (sesterix-moteur.exe), sur le port TCP 8434, depuis le
   réseau local seulement (remoteip=localsubnet) et sur un réseau classé « Privé » seulement. Tant que
   l'accès téléphone est éteint dans l'appli, le moteur n'écoute que sur 127.0.0.1 : la règle ne sert à rien.
   Le module pare-feu de WiX n'est pas chargé par Tauri : la règle passe par netsh (WixQuietExec, sans fenêtre).
@@ -22,7 +22,7 @@
     <CustomAction Id="SxFirewallReplaceOld" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
 
     <SetProperty Id="SxFirewallAdd" Sequence="execute" Before="SxFirewallAdd"
-      Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall add rule name=&quot;Sesterix (acces depuis le telephone)&quot; dir=in action=allow program=&quot;[INSTALLDIR]resources\omnibank-api\omnibank-api.exe&quot; protocol=TCP localport=8434 profile=private remoteip=localsubnet enable=yes" />
+      Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall add rule name=&quot;Sesterix (acces depuis le telephone)&quot; dir=in action=allow program=&quot;[INSTALLDIR]resources\sesterix-moteur\sesterix-moteur.exe&quot; protocol=TCP localport=8434 profile=private remoteip=localsubnet enable=yes" />
     <CustomAction Id="SxFirewallAdd" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
 
     <SetProperty Id="SxFirewallRemove" Sequence="execute" Before="SxFirewallRemove"

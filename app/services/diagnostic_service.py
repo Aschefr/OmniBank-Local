@@ -111,6 +111,7 @@ def record_backend_exception(exc: Exception, context: str = ""):
 def get_system_diagnostics(db_session=None) -> Dict[str, Any]:
     """Collects anonymous, non-sensitive system and environment metrics."""
     from app.database import DATA_DIR
+    from app.app_paths import default_db_file
 
     # Application version
     app_version = "1.1.6"
@@ -155,9 +156,7 @@ def get_system_diagnostics(db_session=None) -> Dict[str, Any]:
     is_bank_sync_enabled = False
 
     try:
-        db_path = os.path.join(DATA_DIR, "omnibank.db")
-        if not os.path.exists(db_path):
-            db_path = os.path.join(DATA_DIR, "bank.db")
+        db_path = os.path.join(DATA_DIR, default_db_file(DATA_DIR))
         if os.path.exists(db_path):
             db_size_mb = round(os.path.getsize(db_path) / (1024 * 1024), 2)
     except OSError as e:

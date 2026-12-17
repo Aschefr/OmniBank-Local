@@ -5,6 +5,8 @@
   car la nouvelle version recrée d'habitude les mêmes. Ceux d'OmniBank portent l'ancien nom et
   pointent vers C:\Program Files\OmniBank, qui n'existe plus : ce composant les retire.
   RemoveFolder ne supprime un dossier que s'il est vide.
+  La valeur de registre qui sert de repère au composant ne reprend pas l'ancien nom (12-17) : une installation
+  neuve ne doit montrer « OmniBank » nulle part ; nouveau GUID puisque ce repère a changé.
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
@@ -15,13 +17,13 @@
       <Directory Id="LegacyOmniBankInstallDir" Name="OmniBank" />
     </DirectoryRef>
     <DirectoryRef Id="INSTALLDIR">
-      <Component Id="LegacyOmniBankCleanup" Guid="ee3af4eb-b828-45a1-a17b-60cce0c88ca2" Win64="yes">
+      <Component Id="LegacyOmniBankCleanup" Guid="ff3e0faa-cf38-4cb1-a449-da933916d3bc" Win64="yes">
         <RemoveFile Id="LegacyOmniBankDesktopShortcut" Directory="DesktopFolder" Name="OmniBank.lnk" On="install" />
         <RemoveFile Id="LegacyOmniBankStartMenuShortcut" Directory="LegacyOmniBankProgramsFolder" Name="OmniBank.lnk" On="install" />
         <RemoveFolder Id="LegacyOmniBankStartMenuFolder" Directory="LegacyOmniBankProgramsFolder" On="install" />
         <RemoveFile Id="LegacyOmniBankUninstallShortcut" Directory="LegacyOmniBankInstallDir" Name="Uninstall OmniBank.lnk" On="install" />
         <RemoveFolder Id="LegacyOmniBankInstallFolder" Directory="LegacyOmniBankInstallDir" On="install" />
-        <RegistryValue Root="HKLM" Key="Software\Amify Studio\Sesterix" Name="LegacyOmniBankCleanup" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\Amify Studio\Sesterix" Name="AncienNomRetire" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </DirectoryRef>
   </Fragment>

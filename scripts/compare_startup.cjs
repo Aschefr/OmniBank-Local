@@ -24,7 +24,7 @@ async function compareStartup(browser,kind,lang,width,switching) {
             }
         },{lang,switching});
         if(build.html) await page.route(u=>u.pathname==='/',r=>{htmlHits++;return r.fulfill({path:build.html,contentType:'text/html; charset=utf-8'});});
-        if(build.bundle) await page.route(u=>u.pathname==='/static/js/react/omnibank.js',r=>{hits++;return r.fulfill({path:build.bundle,contentType:'text/javascript'});});
+        if(build.bundle) await page.route(u=>u.pathname==='/static/js/react/sesterix.js',r=>{hits++;return r.fulfill({path:build.bundle,contentType:'text/javascript'});});
         if(kind==='candidate' && process.env.COMPARE_CANDIDATE_I18N)await page.route(u=>/^\/static\/i18n\/(fr|en)\.json$/.test(u.pathname),r=>r.fulfill({path:path.resolve(process.env.COMPARE_CANDIDATE_I18N,path.basename(new URL(r.request().url()).pathname)),contentType:'application/json'}));
         await page.route(u=>u.pathname==='/api/version',async r=>{await versionReady;return r.fulfill({json:{version}});});
         const dest=path.resolve(output,'startup-pairs');await fs.mkdir(dest,{recursive:true});

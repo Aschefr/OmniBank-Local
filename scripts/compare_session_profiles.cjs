@@ -16,7 +16,7 @@ async function compareProfileSession(browser,build,lang,width) {
     try {
         const page=await context.newPage();page.setDefaultNavigationTimeout(90000);
         let hits=0,active='default';const writes=[];
-        if(bundle) await page.route(u=>u.pathname==='/static/js/react/omnibank.js',r=>{hits++;return r.fulfill({path:bundle,contentType:'text/javascript'});});
+        if(bundle) await page.route(u=>u.pathname==='/static/js/react/sesterix.js',r=>{hits++;return r.fulfill({path:bundle,contentType:'text/javascript'});});
         if(kind==='candidate' && process.env.COMPARE_CANDIDATE_I18N)await page.route(u=>/^\/static\/i18n\/(fr|en)\.json$/.test(u.pathname),r=>r.fulfill({path:path.resolve(process.env.COMPARE_CANDIDATE_I18N,path.basename(new URL(r.request().url()).pathname)),contentType:'application/json'}));
         await openApp(page,{version:(await(await page.request.get('/api/version')).json()).version});
         await page.evaluate(lang=>window.app.setLanguage(lang),lang);await dismissOverlays(page);

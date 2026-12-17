@@ -118,7 +118,9 @@ pub fn hide_main(window: &tauri::Window) {
 }
 
 fn hint_flag_path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_data_dir().ok().map(|dir| dir.join("tray-hint-shown"))
+    // Une installation d'avant le changement d'identifiant a déjà vu l'astuce : ne pas la remontrer.
+    crate::app_dirs::legacy_roaming_file("tray-hint-shown")
+        .or_else(|| app.path().app_data_dir().ok().map(|dir| dir.join("tray-hint-shown")))
 }
 
 /// Seule vraie sortie : on laisse d'abord finir une synchro bancaire en cours d'écriture.
@@ -178,6 +180,15 @@ pub fn set_ui_language(app: AppHandle, lang: String) {
     let t = if english { &EN } else { &FR };
     let _ = state.open.set_text(t.open);
     let _ = state.quit.set_text(t.quit);
+}
+
+/// Après la mise à jour qui renomme le programme (omnibank.exe → Sesterix.exe), l'entrée « démarrer avec
+/// Windows » pointe encore vers l'ancien fichier, supprimé : on la réécrit vers le programme actuel.
+pub fn refresh_autostart(app: &AppHandle) {
+    let launcher = app.autolaunch();
+    if launcher.is_enabled().unwrap_or(false) {
+        let _ = launcher.enable();
+    }
 }
 
 #[tauri::command]

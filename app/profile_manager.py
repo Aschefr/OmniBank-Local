@@ -13,6 +13,7 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime
 
 from app.database import DATA_DIR
+from app.app_paths import DB_FILE, default_db_file
 
 logger = logging.getLogger(__name__)
 
@@ -28,11 +29,16 @@ DEFAULT_PROFILE = {
     "pay_cycle_day": 28,
     "date_format": "DD/MM/YYYY",
     "created_at": datetime.now().isoformat(),
-    "db_path": "omnibank.db",
+    "db_path": DB_FILE,  # remplacé par default_profile() : une base existante garde son nom
     "uploads_dir": "uploads",
     "pin_hash": None,
     "pin_salt": None,
 }
+
+
+def default_profile() -> dict:
+    """Profil par défaut, avec la base déjà présente dans le dossier (ancien nom omnibank.db) ou le nouveau nom."""
+    return {**DEFAULT_PROFILE, "db_path": default_db_file(DATA_DIR)}
 
 
 def ensure_profiles_initialized() -> dict:
@@ -42,7 +48,7 @@ def ensure_profiles_initialized() -> dict:
         logger.info("[ProfileManager] Initialisation initiale de profiles.json avec le profil par défaut.")
         data = {
             "active_profile_id": "default",
-            "profiles": [dict(DEFAULT_PROFILE)]
+            "profiles": [default_profile()]
         }
         _save_profiles_data(data)
         return data
@@ -91,7 +97,7 @@ def load_profiles_data() -> dict:
         logger.error(f"[ProfileManager] Erreur de lecture de profiles.json: {e}. Restauration du profil par défaut.")
         data = {
             "active_profile_id": "default",
-            "profiles": [dict(DEFAULT_PROFILE)]
+            "profiles": [default_profile()]
         }
         _save_profiles_data(data)
         return data
@@ -206,7 +212,7 @@ def _default_profile(data: dict) -> dict:
     # Fallback sur le premier profil ou default
     if data.get("profiles"):
         return data["profiles"][0]
-    return dict(DEFAULT_PROFILE)
+    return default_profile()
 
 
 def set_active_profile(profile_id: str) -> dict:
@@ -243,7 +249,7 @@ def create_profile(
     uploads_abs_dir = os.path.join(profile_abs_dir, "uploads")
     os.makedirs(uploads_abs_dir, exist_ok=True)
 
-    db_rel_path = os.path.join(profile_rel_dir, "omnibank.db").replace("\\", "/")
+    db_rel_path = os.path.join(profile_rel_dir, DB_FILE).replace("\\", "/")
     uploads_rel_path = os.path.join(profile_rel_dir, "uploads").replace("\\", "/")
 
     new_profile = {
@@ -367,11 +373,11 @@ def get_profile_db_path(profile_id: Optional[str] = None) -> str:
     """Retourne le chemin absolu du fichier SQLite pour un profil."""
     if not profile_id:
         active = get_active_profile()
-        rel_path = active.get("db_path", "omnibank.db")
+        rel_path = active.get("db_path") or default_db_file(DATA_DIR)
     else:
         data = load_profiles_data()
         found = next((p for p in data.get("profiles", []) if p["id"] == profile_id), None)
-        rel_path = found.get("db_path", "omnibank.db") if found else "omnibank.db"
+        rel_path = (found.get("db_path") if found else None) or default_db_file(DATA_DIR)
 
     return os.path.normpath(os.path.join(DATA_DIR, rel_path))
 

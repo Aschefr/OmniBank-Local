@@ -1,3 +1,4 @@
+from app.app_paths import env
 import socket
 import json
 import threading
@@ -90,7 +91,7 @@ def start_discovery_listener(http_port: int = DEFAULT_HTTP_PORT):
             import os
             from app.database import IS_DOCKER
             # Écouter sur 0.0.0.0 uniquement si explicitement activé, en conteneur Docker, ou en mode partagé
-            enable_discovery = os.environ.get('OMNIBANK_ENABLE_DISCOVERY', '').lower() == 'true'
+            enable_discovery = (env('ENABLE_DISCOVERY') or '').lower() == 'true'
             is_shared = False
             try:
                 from app.routers.shared_mode import _get_shared_status

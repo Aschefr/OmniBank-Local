@@ -16,7 +16,7 @@ A profile **with a PIN**:
 > [!IMPORTANT]
 > **Know the limit:** the PIN protects access *through the app*. The data files on the server's disk are not encrypted. On a shared computer, the real protection of the files comes from Windows accounts (each user has their own account and data folder).
 >
-> In **shared mode**, data lives in `C:\ProgramData\OmniBank`, a folder often readable by every user of the computer.
+> In **shared mode**, data lives in `C:\ProgramData\Sesterix` (`C:\ProgramData\OmniBank` for an installation made before the rename), a folder often readable by every user of the computer.
 
 ---
 
@@ -123,7 +123,7 @@ Other profiles are restored normally. Profiles present on the server but missing
 - **Secret storage** (`data/profiles.json`): PIN and recovery code are hashed (PBKDF2-SHA256, 100,000 iterations, random salt).
 - **Backup encryption** (`app/services/backup_crypto.py`): for each protected profile, an X25519 key pair paired with an ML-KEM-768 key pair (post-quantum, FIPS 203 standard). The private key (X25519 + ML-KEM seed) is wrapped with AES-256-GCM by the PIN (slot kept on the server only) and by the recovery code (slot included in archives), using PBKDF2-SHA256 with 200,000 iterations. Each profile is encrypted with AES-256-GCM using a key derived (HKDF-SHA256) from both shared secrets: an ephemeral X25519 exchange and an ML-KEM-768 encapsulation. Reading an archive would require breaking both.
 - **Older keys**: a key created before the hybrid version (X25519 only, profiles encrypted in format 1) becomes hybrid when the recovery code is regenerated or the PIN is changed. Its X25519 part does not change, so archives already written stay readable.
-- **Archive format** (`app/services/backup_archive.py`): `omnibank_backup.json` (manifest, format 2), `profiles.json` (no PIN hash or PIN slot for protected profiles), files of unprotected profiles, and `encrypted/<profile_id>.omnienc`.
+- **Archive format** (`app/services/backup_archive.py`): `sesterix_backup.json` (manifest, format 2), `profiles.json` (no PIN hash or PIN slot for protected profiles), files of unprotected profiles, and `encrypted/<profile_id>.omnienc`.
 - **API**:
   - `POST /api/profiles/{id}/activate`: switch or unlock; returns `session_token`.
   - `POST /api/profiles/lock`: lock the current session.

@@ -16,7 +16,7 @@ Un profil **avec PIN** :
 > [!IMPORTANT]
 > **Limite à connaître :** le PIN protège l'accès *par l'application*. Les fichiers de données sur le disque du serveur ne sont pas chiffrés. Sur un ordinateur partagé, la vraie protection des fichiers vient des comptes Windows (chaque utilisateur son compte et son dossier de données).
 >
-> En **mode partagé**, les données sont dans `C:\ProgramData\OmniBank`, un dossier souvent lisible par tous les utilisateurs de l'ordinateur.
+> En **mode partagé**, les données sont dans `C:\ProgramData\Sesterix` (`C:\ProgramData\OmniBank` pour une installation d'avant le changement de nom), un dossier souvent lisible par tous les utilisateurs de l'ordinateur.
 
 ---
 
@@ -123,7 +123,7 @@ Les autres profils sont restaurés normalement. Les profils présents sur le ser
 - **Stockage des secrets** (`data/profiles.json`) : PIN et code de récupération hachés (PBKDF2-SHA256, 100 000 itérations, sel aléatoire).
 - **Chiffrement des sauvegardes** (`app/services/backup_crypto.py`) : par profil protégé, une paire de clés X25519 doublée d'une paire ML-KEM-768 (post-quantique, norme FIPS 203). La clé privée (X25519 + graine ML-KEM) est emballée en AES-256-GCM par le PIN (slot conservé sur le serveur uniquement) et par le code de récupération (slot inclus dans les archives), avec une dérivation PBKDF2-SHA256 de 200 000 itérations. Chaque profil est chiffré en AES-256-GCM avec une clé dérivée (HKDF-SHA256) des deux secrets partagés : un échange X25519 éphémère et une encapsulation ML-KEM-768. Il faudrait casser les deux pour lire une archive.
 - **Clés plus anciennes** : une clé créée avant la version hybride (X25519 seule, profils chiffrés en format 1) le devient quand le code de récupération est régénéré ou que le PIN est changé. Sa partie X25519 ne change pas : les archives déjà écrites restent lisibles.
-- **Format d'archive** (`app/services/backup_archive.py`) : `omnibank_backup.json` (manifeste, format 2), `profiles.json` (sans hash de PIN ni slot PIN pour les profils protégés), fichiers des profils libres, et `encrypted/<profile_id>.omnienc`.
+- **Format d'archive** (`app/services/backup_archive.py`) : `sesterix_backup.json` (manifeste, format 2), `profiles.json` (sans hash de PIN ni slot PIN pour les profils protégés), fichiers des profils libres, et `encrypted/<profile_id>.omnienc`.
 - **API** :
   - `POST /api/profiles/{id}/activate` : bascule ou déverrouille ; renvoie `session_token`.
   - `POST /api/profiles/lock` : verrouille la session courante.

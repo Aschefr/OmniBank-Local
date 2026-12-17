@@ -64,7 +64,7 @@ Pour alimenter votre compte sans saisie manuelle fastidieuse :
 
 ## 5. Sauvegarde, Restauration & Exportation de la Base SQLite
 
-Vos données sont 100% locales et stockées dans le fichier SQLite `omnibank.db`.
+Vos données sont 100% locales et stockées dans le fichier SQLite `sesterix.db`.
 
 ### Exportation Manuelle de Sauvegarde DB :
 1. Allez dans les **Paramètres / Configuration** (icône engrenage ⚙️).

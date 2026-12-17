@@ -10,15 +10,17 @@ from app.database import get_db
 from pydantic import BaseModel
 from typing import Optional
 
+from app.app_paths import app_dir
+
 router = APIRouter(prefix="/api/config", tags=["config"])
 
 
 def _programdata_dir() -> str:
-    return os.path.join(os.environ.get('PROGRAMDATA', ''), 'OmniBank')
+    return app_dir(os.environ.get('PROGRAMDATA', ''))
 
 
 def _appdata_dir() -> str:
-    return os.path.join(os.environ.get('APPDATA', '.'), 'OmniBank')
+    return app_dir(os.environ.get('APPDATA', '.'))
 
 
 def _current_data_dir() -> str:

@@ -59,7 +59,7 @@ La carte **Mode Organisation et licence** de l'onglet Général regroupe l'inter
 
 ### 🖥️ 5. Mode Partagé (Multi-Session Windows)
 
-- Permet de configurer l'emplacement du fichier SQLite `omnibank.db` sur un répertoire partagé local pour permettre l'accès successif par différentes sessions d'un même ordinateur.
+- Permet de configurer l'emplacement du fichier SQLite `sesterix.db` sur un répertoire partagé local pour permettre l'accès successif par différentes sessions d'un même ordinateur.
 
 ---
 
@@ -126,6 +126,6 @@ Pour joindre le serveur depuis l'extérieur sans l'ouvrir à tout Internet, on p
 
 - **Dans l'application** : fenêtre de connexion au serveur, section « Accès protégé (Cloudflare Access) », coller l'identifiant et le secret du jeton. Ils ne sont envoyés qu'au serveur pour lequel ils ont été saisis, et seulement en HTTPS. Les notifications en arrière-plan les utilisent aussi.
 - **Côté Cloudflare** : une application Access de type « Self-hosted » sur l'adresse du serveur, avec une règle « Service Auth » qui autorise ce jeton. Dans les réglages avancés de l'application (CORS), activer **« Bypass OPTIONS requests to origin »** : sans cette option, l'application mobile ne peut pas se connecter, car le téléphone envoie avant chaque appel une requête de vérification qui ne peut pas porter le jeton. Ces requêtes de vérification ne donnent accès à aucune donnée.
-- **Côté serveur** : ajouter l'adresse publique à la variable d'environnement `OMNIBANK_ALLOWED_HOSTS` (par exemple `OMNIBANK_ALLOWED_HOSTS=sesterix.example.com`). Sinon le serveur refuse les requêtes qui arrivent sous ce nom (protection contre le rebinding DNS).
+- **Côté serveur** : ajouter l'adresse publique à la variable d'environnement `SESTERIX_ALLOWED_HOSTS` (par exemple `SESTERIX_ALLOWED_HOSTS=sesterix.example.com`). Sinon le serveur refuse les requêtes qui arrivent sous ce nom (protection contre le rebinding DNS). Les installations d'avant le changement de nom peuvent garder l'ancienne variable `OMNIBANK_ALLOWED_HOSTS`.
 - **Navigateur** : on peut ajouter sur la même application une règle « Allow » avec son adresse (connexion par Google ou par code envoyé par e-mail). L'appli web n'a rien à saisir : Cloudflare demande la connexion à l'ouverture. Quand la session Access expire, la page se recharge d'elle-même et repasse par la connexion.
 - **Limite** : sur mobile, le téléchargement d'une sauvegarde et l'export CSV s'ouvrent dans le navigateur du téléphone, qui n'a pas le jeton : ils ne fonctionnent pas derrière Cloudflare Access.

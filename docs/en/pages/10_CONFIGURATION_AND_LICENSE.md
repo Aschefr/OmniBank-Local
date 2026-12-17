@@ -59,7 +59,7 @@ The **Organisation mode and license** card in the General tab groups the toggle,
 
 ### 🖥️ 5. Shared Mode (Multi-Session Windows)
 
-- Configures SQLite database file (`omnibank.db`) storage on a local shared directory to enable access across multiple Windows user accounts on the same PC.
+- Configures SQLite database file (`sesterix.db`) storage on a local shared directory to enable access across multiple Windows user accounts on the same PC.
 
 ---
 
@@ -67,7 +67,7 @@ The **Organisation mode and license** card in the General tab groups the toggle,
 
 - **"📥 Export Data (CSV)" Button**: Exports all recorded transactions to a standard CSV file.
 - **"📤 Import CSV to DB" Button**: Directly imports raw CSV files into the SQLite database.
-- **"💾 Download Full Backup (ZIP)" Button**: Generates a secure ZIP archive containing `omnibank.db` and configuration settings.
+- **"💾 Download Full Backup (ZIP)" Button**: Generates a secure ZIP archive containing `sesterix.db` and configuration settings.
 - **"📂 Restore Backup (ZIP)" Button**: Restores accounts and data from a uploaded backup ZIP file.
 - **"🧙 Re-launch Setup Wizard" Button**: Opens the welcome wizard without clearing existing data.
 - **"🔧 Fix Inconsistent Types" Button**: Maintenance tool fixing mismatched category and transaction types.
@@ -126,6 +126,6 @@ To reach the server from outside without opening it to the whole Internet, it ca
 
 - **In the app**: server connection dialog, "Protected access (Cloudflare Access)" section, paste the token's client ID and secret. They are only sent to the server they were entered for, and only over HTTPS. Background notifications use them too.
 - **On Cloudflare**: a "Self-hosted" Access application on the server's address, with a "Service Auth" rule that allows this token. In the application's advanced settings (CORS), turn on **"Bypass OPTIONS requests to origin"**: without it the mobile app cannot connect, because before each call the phone sends a check request that cannot carry the token. These check requests give access to no data.
-- **On the server**: add the public address to the `OMNIBANK_ALLOWED_HOSTS` environment variable (for example `OMNIBANK_ALLOWED_HOSTS=sesterix.example.com`). Otherwise the server refuses requests arriving under that name (DNS rebinding protection).
+- **On the server**: add the public address to the `SESTERIX_ALLOWED_HOSTS` environment variable (for example `SESTERIX_ALLOWED_HOSTS=sesterix.example.com`). Otherwise the server refuses requests arriving under that name (DNS rebinding protection). Installations made before the rename can keep the old `OMNIBANK_ALLOWED_HOSTS` variable.
 - **Browser**: the same application can also have an "Allow" rule with your address (sign-in with Google or with a code sent by email). Nothing has to be entered in the web app: Cloudflare asks for sign-in when the page opens. When the Access session expires, the page reloads by itself and goes through sign-in again.
 - **Limit**: on mobile, downloading a backup and the CSV export open in the phone's browser, which does not have the token: they do not work behind Cloudflare Access.

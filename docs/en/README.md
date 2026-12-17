@@ -59,5 +59,5 @@ All documentation guides use screenshots from the project's `screenshots/` direc
 ## 🔒 Privacy & Offline Guarantee
 
 - **Zero Telemetry**: No data packets are ever sent to remote third-party servers.
-- **Local Storage**: All your transactions are stored in the local SQLite database file `omnibank.db`.
+- **Local Storage**: All your transactions are stored in the local SQLite database file `sesterix.db`.
 - **Private Ethical AI**: AI features interact exclusively with the local Ollama API running on your own computer (e.g., `localhost:11434`).

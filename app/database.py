@@ -6,25 +6,28 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from sqlalchemy.engine import Engine
 
+from app.app_paths import app_dir, env
+
 logger = logging.getLogger(__name__)
 
 
 def get_data_dir() -> str:
     """Resolve the user data directory.
-    - Explicit override via OMNIBANK_DATA_DIR (e.g. for isolated test suites)
+    - Explicit override via SESTERIX_DATA_DIR / OMNIBANK_DATA_DIR (e.g. for isolated test suites)
     - In production (PyInstaller):
-        1. Check %PROGRAMDATA%/OmniBank/.shared_path → custom shared path
-        2. Check %PROGRAMDATA%/OmniBank/.shared → %PROGRAMDATA%/OmniBank/
-        3. Default: %APPDATA%/OmniBank/
+        1. Check %PROGRAMDATA%/Sesterix/.shared_path → custom shared path
+        2. Check %PROGRAMDATA%/Sesterix/.shared → %PROGRAMDATA%/Sesterix/
+        3. Default: %APPDATA%/Sesterix/
+       (installations made under the old name keep their OmniBank folders: app_paths.app_dir)
     - In development: ./data/
     """
-    if os.environ.get('OMNIBANK_DATA_DIR'):
-        base = os.path.abspath(os.environ['OMNIBANK_DATA_DIR'])
+    if env('DATA_DIR'):
+        base = os.path.abspath(env('DATA_DIR'))
         os.makedirs(base, exist_ok=True)
         return base
 
     if getattr(sys, 'frozen', False):
-        programdata_dir = os.path.join(os.environ.get('PROGRAMDATA', ''), 'OmniBank')
+        programdata_dir = app_dir(os.environ.get('PROGRAMDATA', ''))
         custom_path_file = os.path.join(programdata_dir, '.shared_path')
         shared_marker = os.path.join(programdata_dir, '.shared')
 
@@ -36,19 +39,19 @@ def get_data_dir() -> str:
                     base = custom
                     logger.info(f"[SharedMode] Using CUSTOM shared dir: {base}")
                 else:
-                    base = os.path.join(os.environ.get('APPDATA', '.'), 'OmniBank')
+                    base = app_dir(os.environ.get('APPDATA', '.'))
                     logger.warning(f"[SharedMode] Custom path invalid ({custom}), falling back to APPDATA")
             elif os.path.isfile(shared_marker):
                 base = programdata_dir
                 logger.info(f"[SharedMode] Using PROGRAMDATA shared dir: {base}")
             else:
-                base = os.path.join(os.environ.get('APPDATA', '.'), 'OmniBank')
+                base = app_dir(os.environ.get('APPDATA', '.'))
                 logger.info(f"[SharedMode] Using local APPDATA dir: {base}")
         except PermissionError as e:
-            base = os.path.join(os.environ.get('APPDATA', '.'), 'OmniBank')
+            base = app_dir(os.environ.get('APPDATA', '.'))
             logger.error(f"[SharedMode] Permission denied reading markers: {e}. Falling back to APPDATA.")
         except Exception as e:
-            base = os.path.join(os.environ.get('APPDATA', '.'), 'OmniBank')
+            base = app_dir(os.environ.get('APPDATA', '.'))
             logger.error(f"[SharedMode] Error detecting shared mode: {e}. Falling back to APPDATA.")
     else:
         base = os.path.join(os.path.abspath('.'), 'data')
@@ -85,7 +88,7 @@ def _configure_sqlite_pragmas(target_engine: Engine):
         # Mode journal SQLite adapté à l'environnement :
         # - En mode Desktop natif packagé (Tauri / PyInstaller dans %APPDATA%) : WAL pour performances maximales et lectures concurrentes.
         # - Sous Docker (Linux/WSL2 avec montages partagés) et dev partagé : DELETE pour éviter les conflits POSIX / shared-memory (.db-shm).
-        explicit_mode = os.environ.get("OMNIBANK_JOURNAL_MODE")
+        explicit_mode = env("JOURNAL_MODE")
         if explicit_mode:
             target_journal_mode = explicit_mode.upper()
         elif getattr(sys, 'frozen', False):

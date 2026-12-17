@@ -14,7 +14,7 @@ async function testCase(browser,[build,port,root],lang,width) {
  const context=await browser.newContext({baseURL:'http://127.0.0.1:'+port,viewport:{width,height:width===390?844:900}});
  try {
     const hashes={};
-    const scripts=build==='upstream'?['static/js/views/import_wizard.js','static/js/views/all_operations.js']:['static/js/react/omnibank.js'];
+    const scripts=build==='upstream'?['static/js/views/import_wizard.js','static/js/views/all_operations.js']:['static/js/react/sesterix.js'];
     for (const asset of ['static/index.html',...scripts]) {
         const body=await fs.readFile(path.join(root,asset));
         hashes[asset]=createHash('sha256').update(body).digest('hex');

@@ -8,7 +8,7 @@ This document provides a deep-dive technical analysis of OmniBank Local's source
 
 ### 1. Initialization State Detection
 When the FastAPI server starts (`app/main.py`), the initialization function checks whether the SQLite database exists and contains active bank accounts:
-- SQLite File: `omnibank.db` (managed by SQLAlchemy via `app/database.py`).
+- SQLite File: `sesterix.db` (managed by SQLAlchemy via `app/database.py`).
 - If no accounts are found in the `accounts` table, the API returns `setup_required = True`.
 - The Vanilla JS frontend (`static/js/app.js`) intercepts this status and displays the full-screen **Setup Wizard** (`static/js/views/setup_wizard.js`).
 
@@ -78,14 +78,14 @@ OmniBank Local guarantees complete data sovereignty.
 ### 2. Active Profile Backup (`app/routers/backup.py`)
 When clicking **"Download Full Backup (ZIP)"** (`GET /api/backup/download`):
 1. The backend forces an SQLite checkpoint (`PRAGMA wal_checkpoint`) so the database file is complete.
-2. It generates an `omnibank_<profile>_backup_<date>_<time>.zip` archive containing, for the **active profile only**:
-   - `omnibank.db`: the profile's SQLite database (transactions, accounts, categories, budgets, settings…);
+2. It generates an `sesterix_<profile>_backup_<date>_<time>.zip` archive containing, for the **active profile only**:
+   - `sesterix.db`: the profile's SQLite database (transactions, accounts, categories, budgets, settings…);
    - `uploads/`: the profile's attachments.
 3. The ZIP file is delivered directly to the client (browser or Tauri app).
 
 ### 3. Active Profile Restore
 - The user uploads a `.zip` archive via **"Restore Backup (ZIP)"** (`POST /api/backup/upload`).
-- The archive must contain `omnibank.db`; a global archive (containing `profiles.json`) is refused and must go through **"Restore all profiles"**.
+- The archive must contain `sesterix.db`; a global archive (containing `profiles.json`) is refused and must go through **"Restore all profiles"**.
 - The active profile's database and attachments are replaced, then SQLAlchemy sessions are re-initialized without restarting the server.
 
 ### 4. Global Backup & PIN-Protected Profiles (`app/services/backup_archive.py`)

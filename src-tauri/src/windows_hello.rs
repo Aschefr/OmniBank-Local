@@ -4,7 +4,8 @@
 //!   1. Windows Hello crée une clé propre au profil, gardée par le module de sécurité du PC (TPM) ;
 //!   2. cette clé signe un défi aléatoire (la signature RSA est toujours la même pour un même défi) ;
 //!   3. le mot de passe est chiffré par DPAPI (compte Windows courant) avec cette signature comme
-//!      secret complémentaire, puis rangé dans %APPDATA%\OmniBank\windows-hello\<profil>.bin.
+//!      secret complémentaire, puis rangé dans %APPDATA%\Sesterix\windows-hello\<profil>.bin
+//!      (%APPDATA%\OmniBank\… pour une installation d'avant le changement de nom).
 //! Pour le relire, il faut donc à la fois la session Windows ET un passage réussi par Windows Hello :
 //! un programme qui lit le fichier sans que la personne valide la fenêtre Windows Hello n'obtient rien.
 
@@ -35,8 +36,7 @@ fn key_name(profile_id: &str) -> String {
 }
 
 fn secret_dir() -> PathBuf {
-    let base = std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("."));
-    base.join("OmniBank").join("windows-hello")
+    crate::app_dirs::roaming_app_dir().join("windows-hello")
 }
 
 fn secret_path(profile_id: &str) -> PathBuf {

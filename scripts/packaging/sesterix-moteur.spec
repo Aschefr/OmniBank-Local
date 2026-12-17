@@ -1,5 +1,31 @@
 # -*- mode: python ; coding: utf-8 -*-
+import json
+import os
+
 from PyInstaller.utils.hooks import collect_all, collect_submodules, collect_data_files
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo,
+)
+
+# Nom montré par Windows (Gestionnaire des tâches, fenêtre du pare-feu) : « Sesterix (moteur) ».
+with open(os.path.join(SPECPATH, '..', '..', 'package.json'), encoding='utf-8') as _f:
+    _version = json.load(_f)['version']
+_parts = tuple(int(x) for x in _version.split('.')) + (0,)
+ENGINE_VERSION = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=_parts, prodvers=_parts),
+    kids=[
+        StringFileInfo([StringTable('040C04B0', [
+            StringStruct('CompanyName', 'Amify Studio'),
+            StringStruct('FileDescription', 'Sesterix (moteur)'),
+            StringStruct('FileVersion', _version),
+            StringStruct('InternalName', 'sesterix-moteur'),
+            StringStruct('OriginalFilename', 'sesterix-moteur.exe'),
+            StringStruct('ProductName', 'Sesterix'),
+            StringStruct('ProductVersion', _version),
+        ])]),
+        VarFileInfo([VarStruct('Translation', [0x040C, 1200])]),
+    ],
+)
 
 woob_datas, woob_binaries, woob_hiddenimports = collect_all('woob')
 pycountry_datas, pycountry_binaries, pycountry_hiddenimports = collect_all('pycountry')
@@ -105,7 +131,8 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='omnibank-api',
+    name='sesterix-moteur',
+    version=ENGINE_VERSION,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -124,5 +151,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='omnibank-api',
+    name='sesterix-moteur',
 )

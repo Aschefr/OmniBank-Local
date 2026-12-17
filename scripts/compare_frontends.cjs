@@ -4268,7 +4268,7 @@ async function main() {
                             route.fulfill({path:path.join(dictionary,path.basename(new URL(route.request().url()).pathname)),contentType:'application/json'}));
                     }
                     if (bundles[index]) {
-                        await context.route(url => url.pathname === '/static/js/react/omnibank.js',
+                        await context.route(url => url.pathname === '/static/js/react/sesterix.js',
                             route => route.fulfill({path: bundles[index], contentType: 'text/javascript'}));
                     }
                 }));

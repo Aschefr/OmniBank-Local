@@ -3,6 +3,7 @@ app/services/web_push.py — Chiffrement RFC 8291 (aes128gcm), authentification 
 (RFC 8292 ES256) et diffusion automatique des notifications Web Push sans dépendance
 externe supplémentaire (utilise cryptography + httpx déjà présents).
 """
+from app.app_paths import env
 import base64
 import ipaddress
 import json
@@ -117,7 +118,7 @@ def reset_vapid_cache() -> None:
 def build_vapid_auth_header(endpoint: str, ttl_seconds: int = 43200) -> str:
     parsed = urlparse(endpoint)
     aud = f"{parsed.scheme}://{parsed.netloc}"
-    subject = os.environ.get("OMNIBANK_VAPID_SUBJECT", "mailto:notifications@sesterix.local").strip()
+    subject = env("VAPID_SUBJECT", "mailto:notifications@sesterix.local").strip()
     if not (subject.startswith("mailto:") or subject.startswith("https://")):
         subject = "mailto:notifications@sesterix.local"
 

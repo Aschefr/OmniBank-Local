@@ -118,7 +118,7 @@ Depuis les sources :
 ```bash
 docker-compose up -d --build
 ```
-Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'écoute que sur la machine locale : pour y accéder depuis un autre appareil du réseau (téléphone, autre PC), lancez-le avec `OMNIBANK_BIND_IP=0.0.0.0`.
+Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'écoute que sur la machine locale : pour y accéder depuis un autre appareil du réseau (téléphone, autre PC), lancez-le avec `SESTERIX_BIND_IP=0.0.0.0`.
 
 ---
 
@@ -249,7 +249,7 @@ From source:
 ```bash
 docker-compose up -d --build
 ```
-Access the interface at `http://localhost:8434`. The `docker-compose.yml` only listens on the local machine: to reach it from another device on your network (phone, other PC), start it with `OMNIBANK_BIND_IP=0.0.0.0`.
+Access the interface at `http://localhost:8434`. The `docker-compose.yml` only listens on the local machine: to reach it from another device on your network (phone, other PC), start it with `SESTERIX_BIND_IP=0.0.0.0`.
 
 ---
 
@@ -283,7 +283,7 @@ Access the interface at `http://localhost:8434`. The `docker-compose.yml` only l
 
 [Avancement de la migration / Migration progress](MIGRATION_PROGRESS.md)
 
-Le sélecteur de langue et les vues Catégories, Historique, Comptes, Synchronisation bancaire, Assistant, Récurrences, Synthèse, Journal, Historique des opérations, Cockpit, Budgets, Configuration, Simulateur et Auto-Pilote utilisent des composants React et TypeScript dans `frontend/`. Le Journal et l’historique des opérations partagent les mêmes lignes React et le même défilement virtuel. Les réglages Auto-Pilote, le résumé des comptes dans la barre latérale et les pièces jointes des opérations ont également migré. Les écrans en cours de migration conservent des contrôleurs JavaScript. TanStack Router attribue une adresse à chaque vue, par exemple `/#/categories`. Vite produit le fichier local `static/js/react/omnibank.js`, livré avec les sources pour FastAPI, Docker, Tauri et Capacitor. Après une modification, inclure le bundle régénéré avec les sources.
+Le sélecteur de langue et les vues Catégories, Historique, Comptes, Synchronisation bancaire, Assistant, Récurrences, Synthèse, Journal, Historique des opérations, Cockpit, Budgets, Configuration, Simulateur et Auto-Pilote utilisent des composants React et TypeScript dans `frontend/`. Le Journal et l’historique des opérations partagent les mêmes lignes React et le même défilement virtuel. Les réglages Auto-Pilote, le résumé des comptes dans la barre latérale et les pièces jointes des opérations ont également migré. Les écrans en cours de migration conservent des contrôleurs JavaScript. TanStack Router attribue une adresse à chaque vue, par exemple `/#/categories`. Vite produit le fichier local `static/js/react/sesterix.js`, livré avec les sources pour FastAPI, Docker, Tauri et Capacitor. Après une modification, inclure le bundle régénéré avec les sources.
 
 The React components cover Categories, Action History, Accounts, bank connections, the chat composer and session list, recurrence tables and timelines, analytics filters, and the shared Journal and All Operations controls, virtualized transaction rows and filters. The sidebar balances, pay-period controls, operation attachments, and Auto-Pilot autonomy settings and mission summary also use React. React also renders the Cockpit forecast tracker, budget form, Settings tabs and themes, the Simulator and its scenario editor, and Auto-Pilot’s counters, rules, switches, audit journal, restore-point selector and review queue. Categories, Action History and Auto-Pilot share a mobile action menu. TanStack Router handles hash URLs for both React and vanilla JS screens. Opening the app without a route restores the profile’s saved view. Use Node.js 22.12+ and run `npm ci` from the repository root.
 

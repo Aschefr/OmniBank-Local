@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod app_dirs;
 mod tray;
 mod windows_hello;
 
@@ -38,11 +39,8 @@ fn kill_sidecar(state: &SidecarState) {
         }
     }
 
-    // Ultimate fallback: kill by executable name
-    let _ = std::process::Command::new("taskkill")
-        .args(["/F", "/IM", "omnibank-api.exe"])
-        .creation_flags(0x08000000)
-        .output();
+    // Ultimate fallback: kill by executable name (current and pre-rename)
+    app_dirs::kill_engines();
 }
 
 /// Nettoie silencieusement les résidus des mises à jour précédentes.
@@ -210,7 +208,17 @@ fn main() {
         ])
 
         .setup(move |app| {
+            // Fenêtre créée ici (« create »: false dans tauri.conf.json) : une installation venue d'OmniBank
+            // garde la mémoire de son écran rangée sous l'ancien identifiant.
+            if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() {
+                let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+                if let Some(dir) = app_dirs::legacy_webview_dir() {
+                    builder = builder.data_directory(dir);
+                }
+                builder.build()?;
+            }
             tray::build(app)?;
+            tray::refresh_autostart(app.handle());
             if !start_hidden {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.show();
@@ -220,11 +228,8 @@ fn main() {
             // Nettoyage silencieux des résidus de mises à jour précédentes (thread background)
             std::thread::spawn(cleanup_old_update_artifacts);
 
-            // Kill any orphan omnibank-api.exe from previous session/update
-            let _ = std::process::Command::new("taskkill")
-                .args(["/F", "/IM", "omnibank-api.exe"])
-                .creation_flags(0x08000000) // CREATE_NO_WINDOW
-                .output();
+            // Kill any orphan engine from previous session/update (current and pre-rename names)
+            app_dirs::kill_engines();
             std::thread::sleep(Duration::from_millis(100));
 
             // Spawn the FastAPI sidecar
@@ -270,24 +275,20 @@ fn main() {
             // NEW WAY (ONEDIR)
             use std::process::Stdio;
             let resource_dir = app.path().resource_dir().expect("Failed to get resource dir");
-            let sidecar_dir = resource_dir.join("resources").join("omnibank-api");
-            let exe_path = sidecar_dir.join("omnibank-api.exe");
+            let sidecar_dir = resource_dir.join("resources").join(app_dirs::ENGINE_DIR);
+            let exe_path = sidecar_dir.join(app_dirs::ENGINE_EXE);
 
-            // Setup logs directory in %APPDATA%\OmniBank\logs\
-            let log_dir = match std::env::var("APPDATA") {
-                Ok(appdata) => PathBuf::from(appdata).join("OmniBank").join("logs"),
-                Err(_) => PathBuf::from("logs"),
-            };
+            // Logs in %APPDATA%\Sesterix\logs\ (%APPDATA%\OmniBank\logs\ for installs made before the rename)
+            let log_dir = app_dirs::roaming_app_dir().join("logs");
             let _ = std::fs::create_dir_all(&log_dir);
             let log_file_path = log_dir.join("sidecar.log");
 
-            // Nettoyage de l'ancienne structure imbriquée (pré-v1.0.87)
-            // L'ancien build créait resources/omnibank-api/omnibank-api/ (doublon imbriqué).
-            // L'auto-updater ne supprime pas ces résidus : on le fait ici avant le spawn.
-            let legacy_nested = sidecar_dir.join("omnibank-api");
-            if legacy_nested.is_dir() {
-                eprintln!("[cleanup] Suppression ancienne structure imbriquée: {:?}", legacy_nested);
-                let _ = std::fs::remove_dir_all(&legacy_nested);
+            // Ancien dossier du moteur (omnibank-api, et son doublon imbriqué d'avant la v1.0.87) :
+            // l'installeur ne retire pas toujours ces résidus après une mise à jour.
+            let legacy_engine_dir = resource_dir.join("resources").join("omnibank-api");
+            if legacy_engine_dir.is_dir() {
+                eprintln!("[cleanup] Suppression de l'ancien moteur: {:?}", legacy_engine_dir);
+                let _ = std::fs::remove_dir_all(&legacy_engine_dir);
             }
             
             let mut child = std::process::Command::new(exe_path)
@@ -544,10 +545,7 @@ async fn check_for_updates(app: tauri::AppHandle) {
                         if let Some(state) = app_handle.try_state::<SidecarState>() {
                             kill_sidecar(&state);
                         }
-                        let _ = std::process::Command::new("taskkill")
-                            .args(["/F", "/IM", "omnibank-api.exe"])
-                            .creation_flags(0x08000000)
-                            .output();
+                        app_dirs::kill_engines();
                         std::thread::sleep(Duration::from_millis(500));
                         println!("[updater] Sidecar killed, proceeding with install...");
                     },

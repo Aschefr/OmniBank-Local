@@ -4,15 +4,19 @@
 mkdir -p /app/data/uploads
 
 # ── Protection par mot de passe (optionnel) ──────────────────────────
-# Si OMNIBANK_PASSWORD est défini, activer le Basic Auth Nginx.
+# Si SESTERIX_PASSWORD est défini, activer le Basic Auth Nginx.
 # Sinon, l'application reste ouverte (comportement par défaut).
-if [ -n "$OMNIBANK_PASSWORD" ]; then
-    OMNIBANK_USER="${OMNIBANK_USER:-omnibank}"
+# Les installations d'avant le changement de nom gardent OMNIBANK_PASSWORD / OMNIBANK_USER,
+# et l'utilisateur par défaut « omnibank » que leur navigateur a déjà enregistré.
+AUTH_PASSWORD="${SESTERIX_PASSWORD:-$OMNIBANK_PASSWORD}"
+if [ -n "$SESTERIX_PASSWORD" ]; then DEFAULT_USER="sesterix"; else DEFAULT_USER="omnibank"; fi
+AUTH_USER="${SESTERIX_USER:-${OMNIBANK_USER:-$DEFAULT_USER}}"
+if [ -n "$AUTH_PASSWORD" ]; then
     # Générer le fichier .htpasswd avec le mot de passe fourni
-    printf "%s:%s\n" "$OMNIBANK_USER" "$(printf '%s' "$OMNIBANK_PASSWORD" | openssl passwd -apr1 -stdin)" > /etc/nginx/.htpasswd
+    printf "%s:%s\n" "$AUTH_USER" "$(printf '%s' "$AUTH_PASSWORD" | openssl passwd -apr1 -stdin)" > /etc/nginx/.htpasswd
     # Activer la configuration d'authentification
     cp /app/docker/nginx-auth.conf /etc/nginx/conf.d/auth.conf
-    echo "🔒 Protection par mot de passe activée (utilisateur: $OMNIBANK_USER)"
+    echo "🔒 Protection par mot de passe activée (utilisateur: $AUTH_USER)"
 else
     # Désactiver l'auth (fichier vide)
     echo "" > /etc/nginx/conf.d/auth.conf
