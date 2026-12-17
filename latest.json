@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSDVrL3dWUll5Znlva05uUlRvUUFqdmhXa3VrYU9lNkk3Wk90ZENwQ05aQnJDUjRBWFI1YmY1ejl1Q1k4aWZwb0tMUDhidWZGREZDZ2FKa3MyWUd6SndrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDE0MDQ1CWZpbGU6U2VzdGVyaXhfMS4xOC4wX3g2NF9mci1GUi5tc2kKYlhKMWFRUjY0VXRIYllXRjhZdFl0VWVvNjBYVWZ3MUkwYnRRVnRBS1JLaGlNTEkzYmppYkZkdmpHRDFoNGdnTXpuUDhIYkJ0TW0rTlpTelBVdHdKQmc9PQo=",
-                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.18.0/Sesterix_1.18.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHdlVStUUVcyOWpBekI1bkpJUnU2NXU0eTgxNEZGNEJ4SUlLK1BjTUp6c1dBdUZKQlcwSVQvd29ucS9XSFRjc1AxamMyUjA0dHN6TWROYmdjZGx1TkFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTE4MjAxCWZpbGU6U2VzdGVyaXhfMS4xOS4wX3g2NF9mci1GUi5tc2kKQnE3Z2xGR1lETWM1QUptN2swMmNnSUhSZGduQkgwOHErKzRLSldGRnIwQllBZEJXcTdIZEVwSzlic2hkWlM0Z3NDUHNZZktPMjlpOTJxdkx2U0poQmc9PQo=",
+                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.19.0/Sesterix_1.19.0_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-16T09:40:45Z",
-    "version":  "1.18.0",
-    "notes":  "Windows Hello pour le coffre et correctifs de l\u0027assistant"
+    "pub_date":  "2026-12-17T14:36:41Z",
+    "version":  "1.19.0",
+    "notes":  "Icone pres de l\u0027horloge, montants qui changent, montant de la banque, liste des echeances"
 }
