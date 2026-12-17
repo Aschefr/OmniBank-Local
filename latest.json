@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHdlVStUUVcyOWpBekI1bkpJUnU2NXU0eTgxNEZGNEJ4SUlLK1BjTUp6c1dBdUZKQlcwSVQvd29ucS9XSFRjc1AxamMyUjA0dHN6TWROYmdjZGx1TkFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTE4MjAxCWZpbGU6U2VzdGVyaXhfMS4xOS4wX3g2NF9mci1GUi5tc2kKQnE3Z2xGR1lETWM1QUptN2swMmNnSUhSZGduQkgwOHErKzRLSldGRnIwQllBZEJXcTdIZEVwSzlic2hkWlM0Z3NDUHNZZktPMjlpOTJxdkx2U0poQmc9PQo=",
-                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.19.0/Sesterix_1.19.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHl6TmF1VEUybjhPSDErdnRyRlg2WUtxRGxSdlhqdnZRYVlMMzdTME9zUHI3Z2VzZHJmbDdkRm81MXJlMzdYcXk3K3dhMWZ5OERscnR5MjF3SGo5WXdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTM2Nzg1CWZpbGU6U2VzdGVyaXhfMS4yMC4wX3g2NF9mci1GUi5tc2kKRmlDT1kwVEwrMFVYcTlwYkJUN25tQk9DY1pXcUEyTStsZVRtRExsTWc5cnV4UmdvTnA5WkNIaTdmci82bXgveEZtdXJobndCeXlHSTgvTThra25qREE9PQo=",
+                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.20.0/Sesterix_1.20.0_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-17T14:36:41Z",
-    "version":  "1.19.0",
-    "notes":  "Icone pres de l\u0027horloge, montants qui changent, montant de la banque, liste des echeances"
+    "pub_date":  "2026-12-17T19:46:25Z",
+    "version":  "1.20.0",
+    "notes":  "Mise a jour v1.20.0"
 }
