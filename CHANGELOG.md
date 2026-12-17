@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.19.0] - 2026-12-17
 
 - Windows app: closing the window now keeps Sesterix running near the clock, so bank sync and Auto-Pilot carry on; « Quit Sesterix » in its icon menu stops it. New Settings option to start Sesterix with Windows, straight near the clock. Launching Sesterix again brings back the open window instead of starting a second copy, and updates are now also looked for once a day.
 - Cockpit and Budgets: when an amount has changed since you last saw it (a statement fetched in the background, an Auto-Pilot adjustment, an operation you just saved), it glides from the old figure to the new one, lit in your accent colour, a moment after it comes into view (and only once nothing covers it). A small pill next to its title then shows the change (« ↓ 44.25 € ») for 24 hours, or until the next change; tap it to see when the amount moved. A change that happened while the app was closed, or on a page you had not opened yet, waits until you see it. Changes under 1 € are left out, and a new pay cycle starts without one.
