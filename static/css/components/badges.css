@@ -78,3 +78,30 @@ body.theme-titanium-light #op_is_recurrent ~ .slider-knob {
 .sx-seen-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @keyframes sx-seen-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sx-seen-badge { animation: none; } }
+/* Bulle ouverte par un appui sur la pastille : quand et de combien le montant a bougé */
+.sx-seen-tip {
+    position: fixed;
+    z-index: 10050;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 7px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-md);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    animation: sx-seen-in .15s ease-out;
+}
+/* Montant en train de glisser : surligné de la couleur d'accent, qui s'éteint après le glissement */
+.sx-seen-moving,
+.sx-seen-moving * {
+    animation: sx-seen-glow 1.6s ease-out;
+}
+@keyframes sx-seen-glow {
+    12%, 70% {
+        color: var(--accent);
+        text-shadow: 0 0 14px rgba(var(--accent-rgb), .45);
+    }
+}

@@ -4690,10 +4690,8 @@
   "win_app_autostart": "Lancer Sesterix au démarrage de Windows",
   "win_app_autostart_help": "Sesterix démarre directement près de l'horloge, sans ouvrir de fenêtre.",
   "win_app_autostart_error": "Le démarrage avec Windows n'a pas pu être modifié.",
-  "seen_since_today": "depuis {time}",
-  "seen_since_yesterday": "depuis hier {time}",
-  "seen_since_date": "depuis le {date}",
-  "seen_badge_down": "En baisse de {amount} {when}",
-  "seen_badge_up": "En hausse de {amount} {when}",
-  "seen_badge_detail": "{when} : {from} → {to}"
+  "seen_when_today": "aujourd'hui à {time}",
+  "seen_when_yesterday": "hier à {time}",
+  "seen_when_date": "le {date} à {time}",
+  "seen_badge_tip": "Ce montant a évolué de {amount} {when}"
 }

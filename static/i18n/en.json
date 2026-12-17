@@ -4690,10 +4690,8 @@
   "win_app_autostart": "Start Sesterix with Windows",
   "win_app_autostart_help": "Sesterix starts straight near the clock, without opening a window.",
   "win_app_autostart_error": "Starting with Windows could not be changed.",
-  "seen_since_today": "since {time}",
-  "seen_since_yesterday": "since yesterday {time}",
-  "seen_since_date": "since {date}",
-  "seen_badge_down": "Down {amount} {when}",
-  "seen_badge_up": "Up {amount} {when}",
-  "seen_badge_detail": "{when}: {from} → {to}"
+  "seen_when_today": "today at {time}",
+  "seen_when_yesterday": "yesterday at {time}",
+  "seen_when_date": "on {date} at {time}",
+  "seen_badge_tip": "This amount changed by {amount} {when}"
 }

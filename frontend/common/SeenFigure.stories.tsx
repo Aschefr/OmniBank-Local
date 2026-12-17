@@ -1,7 +1,7 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {useRef,useState} from 'react';
 import {expect,waitFor} from 'storybook/test';
-import {SeenBadge,sinceText,useSeenFigure} from './seenFigure';
+import {SeenBadge,useSeenFigure,whenText} from './seenFigure';
 
 const money=(amount:number)=>amount.toFixed(2)+' €';
 function Figure({id,start}:{id:string;start:number}) {
@@ -16,11 +16,12 @@ function Figure({id,start}:{id:string;start:number}) {
     </div>;
 }
 // Mémoire du profil en mémoire vive : chaque histoire part d'un état connu
-function memory(seen:Record<string,[number,number]>) {
+type Entry=[number,number,number?,number?,number?];
+function memory(seen:Record<string,Entry>) {
     const store=new Map<string,string>([['seen_figures',JSON.stringify(seen)]]);
     const previous=window.ProfileStorage;
     window.ProfileStorage={get:key=>store.get(key) ?? null,set:(key,value)=>void store.set(key,String(value)),remove:key=>void store.delete(key)};
-    return {read:()=>JSON.parse(store.get('seen_figures') || '{}') as Record<string,[number,number]>,restore:()=>{window.ProfileStorage=previous;}};
+    return {read:()=>JSON.parse(store.get('seen_figures') || '{}') as Record<string,Entry>,restore:()=>{window.ProfileStorage=previous;}};
 }
 let mem:ReturnType<typeof memory>;
 
@@ -40,19 +41,76 @@ export const ChangedSinceLastSeen:StoryObj<typeof Figure> = {
     args:{id:'cockpit:rav:all:2026-12-01',start:1268.15},
     beforeEach:()=>{mem=memory({'cockpit:rav:all:2026-12-01':[1312.40,Date.now()-3600000]}); return mem.restore;},
     play:async({canvasElement,userEvent})=>{
-        const amount=canvasElement.querySelector('.amount')!;
-        // Le chiffre glisse depuis l'ancienne valeur, puis s'arrête sur la nouvelle
+        const amount=canvasElement.querySelector<HTMLElement>('.amount')!;
+        // Un court instant sur l'ancien chiffre, puis il glisse vers le nouveau, surligné
+        await expect(amount.textContent).toBe('1312.40');
+        await waitFor(()=>expect(amount.classList.contains('sx-seen-moving')).toBe(true),{timeout:2000});
         await waitFor(()=>expect(amount.textContent).toBe('1268.15'),{timeout:3000});
+        await waitFor(()=>expect(amount.classList.contains('sx-seen-moving')).toBe(false),{timeout:3000});
         const badge=canvasElement.querySelector<HTMLElement>('.sx-seen-badge')!;
         await expect(badge.textContent).toContain('44.25 €');
         await expect(badge.textContent).toContain('↓');
-        await expect(badge.getAttribute('aria-label')).toContain('44.25 €');
-        await expect(mem.read()['cockpit:rav:all:2026-12-01'][0]).toBe(1268.15);
-        // Un changement à l'écran s'ajoute à l'écart déjà affiché
+        await expect(badge.getAttribute('aria-label')).toMatch(/^Ce montant a évolué de −44\.25 € aujourd'hui à /);
+        await expect(mem.read()['cockpit:rav:all:2026-12-01'].slice(0,4)).toEqual([1268.15,expect.any(Number),1312.40,1268.15]);
+        // Un appui ouvre la bulle, un second la referme
+        await userEvent.click(badge);
+        const tip=document.querySelector<HTMLElement>('.sx-seen-tip')!;
+        await expect(tip.textContent).toMatch(/^Ce montant a évolué de −44\.25 € aujourd'hui à \d/);
+        await userEvent.click(badge);
+        await expect(document.querySelector('.sx-seen-tip')).toBeNull();
+        // Un changement dans la foulée (synchro en plusieurs temps) s'ajoute à l'écart affiché
         await userEvent.click(canvasElement.querySelector('button')!);
         await waitFor(()=>expect(amount.textContent).toBe('1238.15'),{timeout:3000});
         await expect(canvasElement.querySelector('.sx-seen-badge')!.textContent).toContain('74.25 €');
         await expect(mem.read()['cockpit:rav:all:2026-12-01'][0]).toBe(1238.15);
+    }
+};
+
+export const BadgeStaysUntilNextChange:StoryObj<typeof Figure> = {
+    args:{id:'cockpit:rav:all:2026-12-01',start:1268.15},
+    // Changement montré il y a 2 h : la pastille est toujours là, sans nouveau glissement
+    beforeEach:()=>{mem=memory({'cockpit:rav:all:2026-12-01':[1268.15,Date.now()-7200000,1312.40,1268.15,Date.now()-7200000]}); return mem.restore;},
+    play:async({canvasElement,userEvent})=>{
+        const amount=canvasElement.querySelector<HTMLElement>('.amount')!;
+        await expect(canvasElement.querySelector('.sx-seen-badge')!.textContent).toContain('44.25 €');
+        await expect(amount.textContent).toBe('1268.15');
+        await new Promise(resolve=>setTimeout(resolve,700));
+        await expect(amount.classList.contains('sx-seen-moving')).toBe(false);
+        // Le changement suivant remplace l'écart
+        await userEvent.click(canvasElement.querySelector('button')!);
+        await waitFor(()=>expect(amount.textContent).toBe('1238.15'),{timeout:3000});
+        await expect(canvasElement.querySelector('.sx-seen-badge')!.textContent).toContain('30.00 €');
+    }
+};
+
+export const BadgeGoneAfterADay:StoryObj<typeof Figure> = {
+    args:{id:'cockpit:rav:all:2026-12-01',start:1268.15},
+    beforeEach:()=>{mem=memory({'cockpit:rav:all:2026-12-01':[1268.15,Date.now()-90000000,1312.40,1268.15,Date.now()-90000000]}); return mem.restore;},
+    play:async({canvasElement})=>{
+        await expect(canvasElement.querySelector('.amount')!.textContent).toBe('1268.15');
+        await expect(canvasElement.querySelector('.sx-seen-badge')).toBeNull();
+    }
+};
+
+export const WaitsUntilUncovered:StoryObj<typeof Figure> = {
+    args:{id:'cockpit:rav:all:2026-12-01',start:1268.15},
+    beforeEach:()=>{
+        mem=memory({'cockpit:rav:all:2026-12-01':[1312.40,Date.now()-3600000]});
+        // Une fenêtre par-dessus tout l'écran : le chiffre attend qu'elle se ferme
+        const cover=document.createElement('div');
+        cover.id='sx-test-cover';
+        cover.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.3)';
+        document.body.appendChild(cover);
+        return ()=>{cover.remove(); mem.restore();};
+    },
+    play:async({canvasElement})=>{
+        const amount=canvasElement.querySelector<HTMLElement>('.amount')!;
+        await new Promise(resolve=>setTimeout(resolve,1500));
+        await expect(amount.textContent).toBe('1312.40');
+        await expect(mem.read()['cockpit:rav:all:2026-12-01'][0]).toBe(1312.40);
+        document.getElementById('sx-test-cover')!.remove();
+        await waitFor(()=>expect(amount.textContent).toBe('1268.15'),{timeout:3000});
+        await expect(canvasElement.querySelector('.sx-seen-badge')!.textContent).toContain('44.25 €');
     }
 };
 
@@ -78,13 +136,13 @@ export const NewPeriodStartsClean:StoryObj<typeof Figure> = {
     }
 };
 
-export const SinceWording:StoryObj<typeof Figure> = {
+export const WhenWording:StoryObj<typeof Figure> = {
     args:{id:'x',start:1},
     beforeEach:()=>{mem=memory({}); return mem.restore;},
     play:async()=>{
         const now=new Date(2026,11,16,9,30);
-        await expect(sinceText(new Date(2026,11,16,7,5).getTime(),now)).toMatch(/^depuis \S+/);
-        await expect(sinceText(new Date(2026,11,15,21,14).getTime(),now)).toMatch(/^depuis hier /);
-        await expect(sinceText(new Date(2026,11,12,21,14).getTime(),now)).toMatch(/^depuis le 12/);
+        await expect(whenText(new Date(2026,11,16,7,5).getTime(),now)).toMatch(/^aujourd'hui à 07:05$/);
+        await expect(whenText(new Date(2026,11,15,21,14).getTime(),now)).toMatch(/^hier à 21:14$/);
+        await expect(whenText(new Date(2026,11,12,21,14).getTime(),now)).toMatch(/^le 12 déc\.? à 21:14$/);
     }
 };
