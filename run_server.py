@@ -22,4 +22,10 @@ if __name__ == "__main__":
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
     from app.main import app
+
+    # Accès depuis le téléphone (réglage de l'appli Windows, éteint par défaut) : une veille ajoute l'écoute sur
+    # le Wi-Fi « Privé » quand il est allumé ; le moteur principal reste sur le PC seul.
+    from app.services.phone_access import start_network_access
+    start_network_access(app)
+
     uvicorn.run(app, host="127.0.0.1", port=8434, log_level="info")

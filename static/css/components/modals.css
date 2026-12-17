@@ -1310,7 +1310,7 @@
     max-width: 400px;
 }
 
-/* Assistant : titre sur toute la largeur, puis « Soumis à clé de licence » à côté de l'interrupteur */
+/* Assistant : titre sur toute la largeur, puis la mention de licence à côté de l'interrupteur */
 .wizard-org-toggle {
     max-width: 440px;
     padding: 14px 18px;
@@ -1752,7 +1752,7 @@
 body #licenseModal.modal-overlay { z-index: 10010 !important; }
 body #licenseContractModal.modal-overlay { z-index: 10011 !important; }
 
-/* Mention « soumis à clé de licence » sous le libellé du mode Organisation (assistant et Réglages) */
+/* Mention de licence sous le libellé du mode Organisation (assistant et Réglages) */
 .org-mode-label { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 .org-license-chip {
     display: inline-flex; align-items: center; gap: 5px;

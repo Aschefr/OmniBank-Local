@@ -395,6 +395,7 @@ _PIN_PUBLIC_ROUTES = [
     ("POST", _re.compile(r"^/api/profiles/lock/?$")),
     ("POST", _re.compile(r"^/api/profiles/[^/]+/activate/?$")),
     ("POST", _re.compile(r"^/api/profiles/[^/]+/pin/recover/?$")),
+    ("POST", _re.compile(r"^/api/phone-access/pair/?$")),
 ]
 
 @app.middleware("http")
@@ -450,6 +451,10 @@ app.add_middleware(
 )
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(DNSRebindingMiddleware)
+
+# Accès depuis le téléphone (appli Windows) : sans effet tant que le moteur n'écoute que sur 127.0.0.1.
+from app.routers.phone_access import PhoneAccessGuard
+app.add_middleware(PhoneAccessGuard)
 
 @app.middleware("http")
 async def no_cache_api_responses(request, call_next):
@@ -581,7 +586,8 @@ from app.routers import (
     diagnostics,
     smart_labels,
     autopilot,
-    home_point
+    home_point,
+    phone_access,
 )
 
 app.include_router(transactions.router)
@@ -614,6 +620,8 @@ app.include_router(smart_labels.router)
 app.include_router(autopilot.router)
 app.include_router(restore_points.router)
 app.include_router(home_point.router)
+app.include_router(phone_access.router)
+app.include_router(phone_access.page_router)
 
 from app.services.web_push import register_notification_push_hooks
 register_notification_push_hooks()

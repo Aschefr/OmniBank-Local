@@ -2,6 +2,10 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [Unreleased]
+
+- Appli Windows : nouveau réglage « Accès depuis le téléphone » (éteint par défaut) pour ouvrir Sesterix dans le navigateur du téléphone, sur le Wi-Fi de la maison, tant que le PC est allumé. Chaque téléphone s'associe une fois en scannant un QR code ou en tapant un code à 6 chiffres affiché sur le PC, et se retire de la liste à tout moment. Seuls les téléphones associés et sur le réseau de la maison entrent ; les réglages restent sur le PC. L'installateur ajoute une règle du pare-feu Windows limitée aux réseaux privés et au réseau local. Sesterix ne s'ouvre au téléphone que tant que le réseau du PC est classé « Privé » par Windows, et se referme dès qu'il ne l'est plus (le Wi-Fi d'un café ou d'un hôtel reste fermé) ; allumer ou éteindre le réglage s'applique aussitôt, sans redémarrage. Si une règle du pare-feu Windows bloque le téléphone (par exemple après « Annuler » dans la fenêtre du pare-feu de Windows), la carte le signale et propose « Réparer ».
+
 ## [1.19.0] - 2026-12-17
 
 - Appli Windows : fermer la fenêtre garde maintenant Sesterix ouvert près de l'horloge, la synchro bancaire et l'Auto-Pilote continuent ; « Quitter Sesterix » dans le menu de son icône l'arrête. Nouvelle option dans les Paramètres pour lancer Sesterix au démarrage de Windows, directement près de l'horloge. Relancer Sesterix ramène la fenêtre ouverte au lieu de démarrer une deuxième copie, et les mises à jour sont aussi recherchées une fois par jour.

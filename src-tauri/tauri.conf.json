@@ -48,10 +48,12 @@
         "language": "fr-FR",
         "upgradeCode": "dd439b6c-d707-59fc-8ac8-2bd23237243b",
         "fragmentPaths": [
-          "wix/legacy-omnibank-cleanup.wxs"
+          "wix/legacy-omnibank-cleanup.wxs",
+          "wix/phone-access-firewall.wxs"
         ],
         "componentRefs": [
-          "LegacyOmniBankCleanup"
+          "LegacyOmniBankCleanup",
+          "PhoneAccessFirewall"
         ]
       },
       "nsis": {

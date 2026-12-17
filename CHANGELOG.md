@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Windows app: new « Phone access » setting (off by default) to open Sesterix in the phone's browser on the home Wi-Fi, while the PC is on. Each phone is paired once by scanning a QR code or typing a 6-digit code shown on the PC, and can be removed from the list at any time. Only paired phones on the home network get in; the settings stay on the PC. The installer adds a Windows firewall rule limited to private networks and the local network. Sesterix opens to the phone only while the PC's network is set to « Private » in Windows, and closes again as soon as it is not (a café or hotel Wi-Fi stays shut); turning the setting on or off applies at once, without restarting. If a Windows firewall rule blocks the phone (for example after « Cancel » in Windows' own firewall window), the card says so and offers « Repair ».
+
 ## [1.19.0] - 2026-12-17
 
 - Windows app: closing the window now keeps Sesterix running near the clock, so bank sync and Auto-Pilot carry on; « Quit Sesterix » in its icon menu stops it. New Settings option to start Sesterix with Windows, straight near the clock. Launching Sesterix again brings back the open window instead of starting a second copy, and updates are now also looked for once a day.

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Accès depuis le téléphone : règle du pare-feu Windows posée à l'installation (droits administrateur déjà
+  accordés), pour que le réglage de l'appli n'ait jamais à les redemander.
+  La règle ne laisse entrer que le moteur de Sesterix (omnibank-api.exe), sur le port TCP 8434, depuis le
+  réseau local seulement (remoteip=localsubnet) et sur un réseau classé « Privé » seulement. Tant que
+  l'accès téléphone est éteint dans l'appli, le moteur n'écoute que sur 127.0.0.1 : la règle ne sert à rien.
+  Le module pare-feu de WiX n'est pas chargé par Tauri : la règle passe par netsh (WixQuietExec, sans fenêtre).
+  Mise à jour : l'ancienne règle est remplacée. Désinstallation complète : la règle est retirée.
+  Nom en ASCII : netsh reçoit la ligne de commande dans la page de code de la console.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="PhoneAccessFirewall" Guid="5b0e8c2d-3a51-4f1e-9a8b-6d2f0c7e4a19" Win64="yes">
+        <RegistryValue Root="HKLM" Key="Software\Amify Studio\Sesterix" Name="PhoneAccessFirewall" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <SetProperty Id="SxFirewallReplaceOld" Sequence="execute" Before="SxFirewallReplaceOld"
+      Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall delete rule name=&quot;Sesterix (acces depuis le telephone)&quot;" />
+    <CustomAction Id="SxFirewallReplaceOld" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <SetProperty Id="SxFirewallAdd" Sequence="execute" Before="SxFirewallAdd"
+      Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall add rule name=&quot;Sesterix (acces depuis le telephone)&quot; dir=in action=allow program=&quot;[INSTALLDIR]resources\omnibank-api\omnibank-api.exe&quot; protocol=TCP localport=8434 profile=private remoteip=localsubnet enable=yes" />
+    <CustomAction Id="SxFirewallAdd" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <SetProperty Id="SxFirewallRemove" Sequence="execute" Before="SxFirewallRemove"
+      Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall delete rule name=&quot;Sesterix (acces depuis le telephone)&quot;" />
+    <CustomAction Id="SxFirewallRemove" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="SxFirewallReplaceOld" After="InstallFiles">NOT REMOVE="ALL"</Custom>
+      <Custom Action="SxFirewallAdd" After="SxFirewallReplaceOld">NOT REMOVE="ALL"</Custom>
+      <Custom Action="SxFirewallRemove" Before="RemoveFiles">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>
