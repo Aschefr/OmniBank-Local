@@ -398,8 +398,8 @@ export class App {
             window.hideAppInitLoader();
         }
 
-        // Phase 9: Init user switcher if org mode
-        this._initUserSwitcher();
+        // Phase 9: Init user switcher if org mode (après l'assistant de démarrage, aucun utilisateur n'est encore choisi)
+        await this._syncOrgUser();
 
         this.activity.start();
         this.updateHeaderHistoryState();

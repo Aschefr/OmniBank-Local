@@ -62,7 +62,7 @@ export function MemberManagement({t, service = organizationMembers}: {
                     event.preventDefault();
                     const trimmed = newName.trim();
                     if (trimmed && trimmed !== rename.current) {
-                        void mutate(() => service.rename(rename.id, trimmed), 'toast_user_updated', () => setRename(null));
+                        void mutate(() => service.rename(rename.id, trimmed, rename.current), 'toast_user_updated', () => setRename(null));
                     }
                 }}>
                 <label id="renameOrgUserLabel" htmlFor="renameOrgUserInput">{t('ph_user_name')}</label>

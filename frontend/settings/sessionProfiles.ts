@@ -6,7 +6,7 @@ import type {Profile} from './profiles';
 import {sessionLock} from './sessionLock';
 
 interface SessionHost {
-    _initUserSwitcher(): void;
+    _initUserSwitcher(): void; _showUserPicker(): Promise<void>; _uiInitialized?: boolean;
     profiles: Profile[]; activeProfileId: string; currentView: string; currentUser: string | null;
     config: Record<string,unknown>; _initUI():Promise<void>; loadView(view:string):void;
     _pinRequiredPending?:boolean; _userPickerPending?:Promise<void>;
@@ -52,6 +52,25 @@ export const sessionProfiles = controllerMethods<SessionHost>()({
             notifyUserChange(this.currentView,name);
         })().finally(() => {this._userPickerPending=undefined;});
         return this._userPickerPending;
+    },
+
+    // Utilisateur de l'en-tête encore valable ? Un renommé garde sa place ; sinon le seul actif est repris, et s'il
+    // y en a plusieurs, le choix se fait comme au démarrage. Rien avant l'ouverture de l'interface (assistant en cours)
+    async _syncOrgUser(renamed?: {from: string; to: string}) {
+        if (this.config?.enable_org_mode !== 'true' || !this._uiInitialized) {
+            this._initUserSwitcher();
+            return;
+        }
+        if (renamed && this.currentUser === renamed.from) rememberUser(this, renamed.to);
+        const users = await activeUsers();
+        if (!users.length || users.some(user => user.name === this.currentUser)) this._initUserSwitcher();
+        else if (users.length === 1) {
+            rememberUser(this, users[0].name);
+            notifyUserChange(this.currentView, users[0].name);
+        } else {
+            rememberUser(this, null);
+            await this._showUserPicker();
+        }
     },
 
     _initUserSwitcher() {

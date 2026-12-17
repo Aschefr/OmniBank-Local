@@ -52,7 +52,7 @@ declare global {
             navigateToDiagnostics():void;
             scrollToBudget(id:number, view?:string):Promise<void>;
             scrollToBudgetSection(period:string, key?:string, view?:string):Promise<void>;
-            _initUserSwitcher?(): void; _showUserPicker?(): Promise<void>; updateNavToggles?(): void;
+            _initUserSwitcher?(): void; _syncOrgUser?(renamed?: {from: string; to: string}): Promise<void>; _uiInitialized?: boolean; _showUserPicker?(): Promise<void>; updateNavToggles?(): void;
             _accelerateSyncWatcher?(): void;
             currentUser?: string | null;
             sidebarBudgetItems?: {key:string;label:string}[];

@@ -11,6 +11,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Synchronisation bancaire : le premier relevé d'un compte récupère maintenant tout l'historique que la banque fournit, au lieu des seuls 30 derniers jours. Un compte déjà connecté qui n'a encore reçu aucune opération de sa banque le récupère à son prochain relevé
 - Connexion bancaire : les flèches qui tournent pendant la connexion à une banque tournent maintenant dans le sens qu'elles indiquent
 - Assistant de démarrage : le terminer avec une connexion bancaire ouvre maintenant le Cockpit, comme les autres entrées, au lieu de la page Comptes
+- Mode organisation : l'utilisateur interne (ex. trésorier) s'affiche dans l'en-tête dès la fin de l'assistant de démarrage, sans recharger la page, et suit un renommage ou une désactivation faits dans les Réglages
 
 ## [1.18.0] - 2026-12-16
 

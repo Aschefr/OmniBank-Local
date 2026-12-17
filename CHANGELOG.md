@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 - Bank sync: an account's first statement now brings in all the history the bank provides, instead of only the last 30 days. An account already connected that never received an operation from its bank gets it at its next statement
 - Bank connection: the spinning arrows shown while connecting to a bank now turn the way they point
 - Setup wizard: finishing it with a bank connection now opens the Cockpit, like the other ways in, instead of the Accounts page
+- Organisation mode: the internal user (e.g. treasurer) now shows in the header right after the setup wizard, without reloading the page, and follows a rename or deactivation made in Settings
 
 ## [1.18.0] - 2026-12-16
 
