@@ -3376,6 +3376,20 @@ def validate_review_transaction(
             )
 
     before_snap = snapshot_entity(tx)
+    # Prélèvement annoncé relié à une prévision d'un autre montant : l'Auto-Pilote gardait le montant prévu en
+    # attendant le débit. Valider, c'est accepter l'annonce : le montant de la banque s'applique tout de suite.
+    if tx.csv_id and str(tx.csv_id).startswith("woob_coming_"):
+        link_log = db.query(AutopilotDecisionLog).filter(
+            AutopilotDecisionLog.entity_id == tx.id,
+            AutopilotDecisionLog.decision_type == "reconciliation",
+            AutopilotDecisionLog.is_undone == False
+        ).order_by(AutopilotDecisionLog.id.desc()).first()
+        bank_amount, _ = _reconciled_amounts(link_log.raw_snapshot) if link_log else (None, None)
+        if bank_amount is not None and abs(bank_amount - abs(tx.amount or 0.0)) >= 0.005:
+            planned = abs(tx.amount or 0.0)
+            tx.amount = round(bank_amount, 2)
+            if not tx.comment:
+                tx.comment = f"Auto-ajusté : {planned:.2f} € → {tx.amount:.2f} €"
     tx.needs_review = False
     tx.confidence_score = 100.0  # Validation humaine = certitude 100%
     if tx.reconciliation_date is None and not (tx.csv_id and str(tx.csv_id).startswith("woob_coming_")):

@@ -47,7 +47,10 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
     const bestCandidate = review?.candidate_forecasts?.[0];
     const conf = Math.round(tx.confidence_score || review?.confidence_score || 0);
     const dateStr = formatDate(tx.date_operation);
-    const amtStr = formatCurrency(tx.amount);
+    const bank = review?.bank_amount, planned = review?.forecast_amount;
+    const differs = bank != null && planned != null && Math.abs(bank - planned) >= 0.005;
+    // Comme la carte « À vérifier » : le montant de la banque, celui que la validation applique, puis le montant prévu
+    const amtStr = formatCurrency(differs ? (Number(tx.amount) < 0 ? -1 : 1) * Math.abs(bank) : tx.amount);
     const amtColor = tx.type === 'income' || Number(tx.amount) > 0
         ? 'var(--color-income, #10b981)' : 'var(--color-expense, #ef4444)';
     return (
@@ -70,6 +73,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                             <span className="privacy-blur" style={{fontWeight: '800', fontSize: '15px', color: amtColor}}>{amtStr}</span>
                         </div>
                         <div style={{fontWeight: '700', fontSize: '13.5px', color: 'var(--text-main)'}}>{tx.description || ''}</div>
+                        {differs && <div className="privacy-blur" style={{fontSize: '12px', fontWeight: '600', color: 'var(--warning)', marginTop: '3px'}}>{window.i18n ? window.i18n.t('autopilot_review_forecast_was').replace('{forecast}', formatCurrency(Math.abs(planned))) : ''}</div>}
                         <div style={{fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px'}}><LineIcon name="calendar-blank"/> {dateStr} • Catégorie : <span className="badge" style={{fontSize: '10.5px'}}>{tx.category || '—'}</span></div>
                         {tx.raw_description && tx.raw_description !== tx.description && (
                             <div style={{marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed var(--border-color)', fontSize: '11px', color: 'var(--text-muted)'}}>

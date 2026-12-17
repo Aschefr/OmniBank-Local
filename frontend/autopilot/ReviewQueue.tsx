@@ -98,7 +98,11 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, unlink, edit,
         }
     }
     const dateStr = date(item.date_operation);
-    const amtStr = money(item.amount);
+    const differs = item.bank_amount != null &&
+        item.forecast_amount != null &&
+        Math.abs(item.bank_amount - item.forecast_amount) >= 0.005;
+    // Montant de la banque en gros : c'est lui qui s'applique à la validation ; le montant prévu passe dessous
+    const amtStr = money(differs ? Math.abs(item.bank_amount!) : item.amount);
     const accountColor = item.account_color || 'var(--accent)';
     const amtColor = item.type === 'income' ? 'var(--color-income, #10b981)' : 'var(--text-main)';
     const conf = Math.round(item.confidence_score || 0);
@@ -111,13 +115,9 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, unlink, edit,
     );
     const linkBtnTitle =
         bestCandidate && t('autopilot_review_btn_link_title').replace('{desc}', bestCandidate.description);
-    const gap = item.bank_amount != null &&
-        item.forecast_amount != null &&
-        Math.abs(item.bank_amount - item.forecast_amount) >= 0.005 && (
+    const gap = differs && (
             <div className="privacy-blur" style={{ fontSize: 12, fontWeight: 600, color: 'var(--warning)', marginTop: 3 }}>
-                {t('autopilot_review_bank_vs_forecast')
-                    .replace('{bank}', money(item.bank_amount))
-                    .replace('{forecast}', money(item.forecast_amount))}
+                {t('autopilot_review_forecast_was').replace('{forecast}', money(Math.abs(item.forecast_amount!)))}
             </div>
         );
     const pendingBadge = item.ai_pending && (

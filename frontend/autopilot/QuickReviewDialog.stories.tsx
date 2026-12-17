@@ -18,3 +18,17 @@ export const LinkForecast: StoryObj<typeof QuickReviewDialog> = {
         await expect(args.validate).not.toHaveBeenCalled();
     },
 };
+
+// Prélèvement annoncé d'un autre montant que le prévu : le montant de la banque en gros, le prévu dessous
+export const AnnouncedOtherAmount: StoryObj<typeof QuickReviewDialog> = {
+    args: {
+        data:{phase:'ready', tx:{...transaction, amount:14.99, description:'Forfait Mobile'},
+            review:{...transaction, amount:14.99, bank_amount:20.99, forecast_amount:14.99}},
+        close:fn(), edit:fn(), validate:fn(), link:fn(),
+    },
+    play:async ({canvasElement}) => {
+        const text = canvasElement.textContent ?? '';
+        await expect(text).toContain('20,99');
+        await expect(text).not.toMatch(/enregistrée\s*14,99/);
+    },
+};

@@ -135,6 +135,30 @@ export const LiaisonADelier: StoryObj<typeof ReviewQueue> = {
     },
 };
 
+export const AnnonceDunAutreMontant: StoryObj<typeof ReviewQueue> = {
+    args: {
+        items: [
+            {
+                id: 8,
+                date_operation: '2026-12-20',
+                amount: 14.99,
+                type: 'expense_fixed',
+                bank_amount: 20.99,
+                forecast_amount: 14.99,
+                description: 'Forfait Mobile',
+                raw_description: 'PRLV FORFAIT MOBILE',
+                confidence_score: 83,
+            },
+        ],
+    },
+    play: async ({ canvasElement, canvas }) => {
+        // Le montant de la banque en gros (celui que la validation applique), le montant prévu dessous
+        const text = canvasElement.textContent ?? '';
+        await expect(text).toContain('20.99 €');
+        await expect(canvas.getAllByText(fr.autopilot_review_forecast_was.replace('{forecast}', '14.99 €')).length).toBeGreaterThan(0);
+    },
+};
+
 export const SansLiaisonPasDeDelier: StoryObj<typeof ReviewQueue> = {
     args: { unlink: fn(async () => {}) },
     play: async ({ canvas }) => {
