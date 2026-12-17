@@ -452,6 +452,12 @@ body.theme-sx.theme-dark {
     font-size: 11px;
     padding: 2px 7px;
 }
+/* Tuile à demi-largeur (téléphone) : un badge trop long pour la ligne du titre passe dessous,
+   et ne dépasse jamais de la carte (« ✨ Comptabilité à jour » en organisation) */
+@media (max-width: 768px) {
+    .sx-tile-label { flex-wrap: wrap; row-gap: 6px; }
+    .sx-tile-label .cockpit-card-badge { display: inline-block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
 .sx-tile-value {
     margin: 10px 0 6px;
     color: var(--text-main);
@@ -461,6 +467,8 @@ body.theme-sx.theme-dark {
 }
 .sx-tile-value.text-red { color: var(--danger); }
 .sx-tile-value.text-green { color: var(--success); }
+/* Téléphone étroit (360 px) : « 75 184,87 € » tient dans la demi-tuile sans mordre sur la marge */
+@media (max-width: 400px) { .sx-tile-value { font-size: 22px; } }
 .sx-amount-small {
     margin-left: 1px;
     color: var(--text-muted);
@@ -1374,6 +1382,18 @@ body.theme-sx.theme-dark {
     .theme-sx .sx-acc-total-amount { font-size: 40px; }
     .theme-sx .acc-list-card .acc-t td.acc-col-name { padding-left: 12px; }
 }
+@media (max-width: 440px) {
+    /* « Relever en ligne » en icône seule au repos, comme l'import : « + Compte » reste dans l'écran (téléphones étroits).
+       Pendant un relevé, le libellé d'avancement revient et se coupe proprement s'il manque de place. */
+    .theme-sx .acc-head .view-header-title-group,
+    .theme-sx .acc-head-actions { min-width: 0; }
+    .theme-sx .acc-head #btnHeaderBgSync:not([class*=" is-"]) { width: 40px; padding: 0; justify-content: center; flex: none; }
+    .theme-sx .acc-head #btnHeaderBgSync:not([class*=" is-"]) > span:last-child {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .theme-sx .acc-head #btnHeaderBgSync[class*=" is-"] { min-width: 0; flex-shrink: 1; }
+    .theme-sx .acc-head #btnHeaderBgSync[class*=" is-"] > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
 
 /* ─── Titres de section et d'en-têtes de tableau : casse normale partout ─── */
 .theme-sx #mainContent h3,
@@ -1479,10 +1499,15 @@ body.theme-sx.theme-dark {
 @media (max-width: 768px) {
     .theme-sx .theme-config-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
     .theme-sx .theme-card { padding: 6px 6px 10px; }
-    .theme-sx .theme-card-title { font-size: 13px; }
+    .theme-sx .theme-card-title { font-size: 13px; min-width: 0; }
     .theme-sx .theme-card-desc { display: none; }
     .theme-sx .theme-mockup-card-sub, .theme-sx .theme-mockup-card-label, .theme-sx .theme-mockup-card-val { display: none; }
     .theme-sx .theme-mockup-card { min-height: 34px; }
+}
+/* Trois cartes de thème côte à côte sur un téléphone : le cadre accentué montre déjà le choix,
+   le rond n'a plus la place à côté de « Comme l'appareil » et passait sur le texte */
+@media (max-width: 480px) {
+    .theme-sx .theme-card-radio { display: none; }
 }
 
 /* ─── Logo : la pièce seule, ronde, sans fond carré ─── */
@@ -2820,11 +2845,13 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
     .theme-sx .overview-autopilot-btn { height: 44px !important; font-size: 14.5px !important; gap: 8px !important; border-radius: 12px !important; }
     .theme-sx .overview-autopilot-btn .overview-autopilot-timer-chip { font-size: 13.5px !important; }
 }
-/* Sur téléphone le bouton occupe toute la largeur : le libellé tient, sauf sur les écrans les plus étroits */
+/* Sur téléphone, quand le bouton occupe seul toute la largeur, le libellé tient, sauf sur les écrans les plus étroits.
+   À côté de « Relever en ligne » (demi-largeur) il reste masqué : sinon l'état devenait « E… » */
 @media (min-width: 376px) and (max-width: 600px) {
-    .theme-sx .overview-autopilot-btn.has-chip .overview-autopilot-label { position: static !important; width: auto !important;
+    .theme-sx .overview-actions-group:not(:has(> .overview-bank-sync-btn:not([style*="none"]))) .overview-autopilot-btn.has-chip .overview-autopilot-label {
+        position: static !important; width: auto !important;
         height: auto !important; overflow: visible !important; clip-path: none !important; flex-shrink: 0; }
-    .theme-sx .overview-autopilot-btn.has-chip .overview-autopilot-dot { display: inline-block !important; }
+    .theme-sx .overview-actions-group:not(:has(> .overview-bank-sync-btn:not([style*="none"]))) .overview-autopilot-btn.has-chip .overview-autopilot-dot { display: inline-block !important; }
 }
 
 /* ===== Étiquette d'état du budget (Cockpit) : sobre, icône au trait colorée selon l'état ===== */
@@ -2896,6 +2923,12 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
 @media (max-width: 768px) {
     .sx-tile-gauge { top: 10px; right: 10px; width: 46px; }
 }
+/* Le titre passe à la ligne avant la jauge au lieu de glisser dessous (« Réserve (Runway) » en organisation) :
+   place = jauge + marge à droite, moins le retrait de la carte (16 px en mode compact) */
+.sx-tile-cadence .sx-tile-label { padding-right: 72px; }
+@media (max-width: 768px) {
+    .sx-tile-cadence .sx-tile-label { padding-right: 46px; }
+}
 .sx-tile-gauge .cockpit-analog-svg { display: block; width: 100%; height: auto; }
 .sx-tile-gauge .cockpit-analog-arc { filter: none; }
 .sx-tile-gauge .cockpit-gauge-needle polygon,
@@ -2910,5 +2943,14 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
     }
     .theme-sx .mobile-card-table tbody tr[data-id] .cat-badge {
         color: var(--text-muted);
+    }
+}
+
+/* Relevé auto sur un téléphone étroit (360 px) : la durée garde sa largeur lisible (« 24h ») ;
+   s'il manque de place, « Déverrouiller » passe sur une deuxième ligne au lieu d'écraser la liste */
+@media (max-width: 480px) {
+    .bank-sync-auto-sync-widget select { flex: none; width: auto !important; min-width: 60px; }
+    .bank-sync-auto-sync-widget:not(.bank-sync-auto-sync-widget-slot) {
+        flex-wrap: wrap; row-gap: 6px; height: auto !important; min-height: 36px; padding: 5px 12px !important; max-width: 100%;
     }
 }

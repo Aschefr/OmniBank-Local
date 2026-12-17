@@ -124,7 +124,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                 <div style={{ padding: '12px 15px 10px 15px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-sidebar)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <ChatComposer actions={actions} sessionId={sidebar?.activeSessionId} t={t}/>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '18px', fontSize: '11px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', minHeight: '18px', fontSize: '11px' }}>
                         <AutoScrollControl toggle={enabled => actions.toggleAutoScroll(enabled)} t={t}/>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
 
