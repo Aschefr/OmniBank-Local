@@ -21,7 +21,7 @@
     "build-storybook": "storybook build --disable-telemetry"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.5.3",
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.62.1",
     "@storybook/addon-vitest": "^10.6.9",
     "@storybook/react-vite": "^10.6.9",
