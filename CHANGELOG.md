@@ -9,6 +9,11 @@ All notable changes to this project will be documented in this file.
 - Security: attachments other than images and PDF files are now downloaded instead of opened inside Sesterix, so a booby-trapped file imported with a statement cannot run anything
 - CSV export: a label starting with =, +, - or @ no longer becomes a live formula in Excel or LibreOffice; re-importing the export gives the same labels back
 - Security: the component that cleans the assistant's answers is updated, and the Windows app gets the latest fixes of its secure-connection components
+- Security: after 5 wrong PINs the wait now grows: 5 minutes, then 30 minutes, then 24 hours, so a 4-digit PIN can no longer be guessed in a few days. Choosing a PIN shows a tip when it has fewer than 6 digits
+- Bank vault: the master password gets the same limit on wrong attempts, and the vault stays open for 30 days at most
+- Assistant: it no longer saves or forgets a fact on its own. It proposes it on a card that you confirm, so a booby-trapped bank label cannot slip lasting advice into its memory. Text from your data (labels, notes, bank texts) is treated as data, never as instructions
+- Assistant: a link in an answer no longer replaces the Sesterix window. It asks for confirmation, then opens in your browser; forms and styles written in an answer are removed
+- Docker: the image includes the latest Debian security fixes and the engine no longer runs as root. On first start, the data folder is handed over to the engine's account automatically; PUID and PGID choose other ids (for example 99 and 100 on Unraid). The documentation explains what « no PIN » means on a network and how to reach Sesterix safely from outside
 
 ## [1.20.1] - 2026-12-18
 

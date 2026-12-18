@@ -104,7 +104,7 @@ declare global {
             openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): Promise<boolean | undefined>; renderVaultStatusBar?():void; loadAutoSyncSettings?():Promise<void>;
             pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(force?: boolean): Promise<void>};
     }
-    const DOMPurify: {sanitize(html: string): string};
+    const DOMPurify: {sanitize(html: string, options?: {FORBID_TAGS?: string[]; FORBID_ATTR?: string[]}): string};
     const marked: {parse(markdown: string): string};
     const ProfileStorage: NonNullable<Window['ProfileStorage']>;
     const API: {

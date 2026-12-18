@@ -9,6 +9,11 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Sécurité : les justificatifs autres que les images et les PDF sont maintenant téléchargés au lieu d'être ouverts dans Sesterix, pour qu'un fichier piégé importé avec un relevé ne puisse rien lancer
 - Export CSV : un libellé qui commence par =, +, - ou @ ne devient plus une formule active dans Excel ou LibreOffice ; réimporter l'export redonne les mêmes libellés
 - Sécurité : le composant qui nettoie les réponses de l'assistant est mis à jour, et l'appli Windows reçoit les derniers correctifs de ses composants de connexion sécurisée
+- Sécurité : après 5 codes PIN incorrects, l'attente s'allonge maintenant : 5 minutes, puis 30 minutes, puis 24 heures. Un PIN de 4 chiffres ne se devine plus en quelques jours. Au choix du PIN, un conseil s'affiche s'il a moins de 6 chiffres
+- Coffre bancaire : le mot de passe maître a la même limite d'essais, et le coffre reste ouvert 30 jours au plus
+- Assistant : il n'enregistre et n'oublie plus rien tout seul. Il le propose sur une carte que vous confirmez, pour qu'un libellé bancaire piégé ne puisse pas glisser un conseil durable dans sa mémoire. Le texte de vos données (libellés, notes, textes de la banque) est traité comme une donnée, jamais comme une consigne
+- Assistant : un lien dans une réponse ne remplace plus la fenêtre Sesterix. Il demande confirmation, puis s'ouvre dans votre navigateur ; les formulaires et styles écrits dans une réponse sont retirés
+- Docker : l'image intègre les derniers correctifs de sécurité Debian et le moteur ne tourne plus en root. Au premier démarrage, le dossier de données est confié automatiquement au compte du moteur ; PUID et PGID permettent d'en choisir d'autres (par exemple 99 et 100 sur Unraid). La documentation explique ce que veut dire « sans PIN » sur un réseau et comment joindre Sesterix sans risque depuis l'extérieur
 
 ## [1.20.1] - 2026-12-18
 

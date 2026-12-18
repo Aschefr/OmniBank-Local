@@ -1,4 +1,5 @@
 import {IconText} from '../layout/IconText';
+import {ShortPinHint} from '../common/ShortPinHint';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {errorMessage} from '../banking/vault';
 import {profileSecurity,type SecurityDialog} from './profileSecurity';
@@ -53,7 +54,8 @@ function SecurityForm({dialog,settings,t}:Props & {dialog:SecurityDialog}) {
                 {dialog.hasPin && <label style={{display:'block',marginBottom:14}}>{t('profiles_pin_current')}
                     <input ref={node => {initial.current=node;}} style={inputStyle} id="masterProfileCurrentPinInput" type="password" maxLength={10} value={current} onChange={event => setCurrent(event.currentTarget.value)}/></label>}
                 <label style={{display:'block',marginBottom:14}}>{t('profiles_pin_new')}
-                    <input ref={!dialog.hasPin ? node => {initial.current=node;} : undefined} style={inputStyle} id="masterProfileNewPinInput" type="password" maxLength={10} value={next} onChange={event => setNext(event.currentTarget.value)}/></label>
+                    <input ref={!dialog.hasPin ? node => {initial.current=node;} : undefined} style={inputStyle} id="masterProfileNewPinInput" type="password" maxLength={10} value={next} onChange={event => setNext(event.currentTarget.value)}/>
+                    <ShortPinHint pin={next} t={t} id="masterProfileShortPinHint"/></label>
                 <div style={{fontSize:12,background:'var(--bg-base)',padding:10,borderRadius:8}}>{t('pin_info_html').split(/(<strong>.*?<\/strong>|<br\s*\/?>)/gi).map((part,i) =>
                     part.startsWith('<strong>') ? <strong key={i}>{part.slice(8,-9)}</strong> : part.startsWith('<br') ? <br key={i}/> : part)}</div>
             </>}

@@ -11,7 +11,7 @@ Un profil **sans PIN** reste librement accessible, comme avant.
 Un profil **avec PIN** :
 - **Bloque l'accès aux données côté serveur** : tant que le PIN n'a pas été saisi, le serveur refuse toute lecture ou modification des données du profil (opérations, comptes, pièces jointes, exports…). Ce n'est pas seulement un écran affiché par-dessus l'application : un autre onglet, un autre navigateur ou l'application mobile se voient aussi refuser l'accès.
 - **Se verrouille réellement** : le bouton *Verrouiller la session* et le verrouillage automatique après inactivité coupent l'accès sur le serveur. Le PIN est aussi redemandé après un redémarrage du serveur, ou après 24 h sans utilisation.
-- **Résiste aux essais en série** : après **5 PIN incorrects**, il faut attendre **5 minutes**, même avec le bon PIN. Cela empêche d'essayer les 10 000 combinaisons d'un PIN à 4 chiffres.
+- **Résiste aux essais en série** : après **5 PIN incorrects**, il faut attendre **5 minutes**, même avec le bon PIN ; après 5 nouvelles erreurs, **30 minutes** ; ensuite **24 heures** à chaque série de 5. Essayer les 10 000 combinaisons d'un PIN à 4 chiffres prendrait des années. Un PIN de **6 chiffres ou plus** reste conseillé. Si quelqu'un a bloqué votre profil en essayant des PIN, redémarrer le serveur lève le blocage.
 
 > [!IMPORTANT]
 > **Limite à connaître :** le PIN protège l'accès *par l'application*. Les fichiers de données sur le disque du serveur ne sont pas chiffrés. Sur un ordinateur partagé, la vraie protection des fichiers vient des comptes Windows (chaque utilisateur son compte et son dossier de données).
@@ -30,6 +30,17 @@ Chaque appareil garde son propre profil : un foyer peut partager un seul serveur
 
 > [!TIP]
 > Mettez un PIN sur chaque profil partagé, pour que personne n'ouvre celui d'un autre.
+
+---
+
+## 🐳 Serveur Docker : ce qu'il faut savoir
+
+Sur Docker (Unraid, NAS…), Sesterix n'a ni compte ni mot de passe par défaut.
+
+- **Sans PIN, tout est ouvert** : n'importe quel appareil qui atteint le port `8434` peut lire et modifier un profil sans PIN. Mettez un PIN sur chaque profil dès que d'autres personnes ou appareils partagent le réseau.
+- **`SESTERIX_PASSWORD`** ajoute un mot de passe demandé par le navigateur avant d'afficher l'appli. Sur une adresse en `http://`, ce mot de passe circule en clair sur le réseau : il ne remplace pas le PIN.
+- **Depuis l'extérieur de la maison** : ne redirigez jamais le port `8434` sur votre box. Passez par un accès chiffré (`https://`) : un VPN (Tailscale, WireGuard…) ou un reverse proxy avec certificat (Nginx Proxy Manager, Caddy, Traefik…), **et** gardez un PIN sur chaque profil. Ajoutez le nom de domaine utilisé à `SESTERIX_ALLOWED_HOSTS`, sinon Sesterix refuse la requête.
+- **Compte du moteur** : le moteur ne tourne pas en root mais sous le compte `sesterix` (identifiants `1000:1000`). Au démarrage, le dossier de données lui est attribué automatiquement, y compris celui d'une version précédente. `PUID` et `PGID` permettent d'en choisir d'autres (par exemple `99` et `100` sur Unraid).
 
 ---
 
@@ -77,7 +88,7 @@ python -m app.reset_pin <profile_id> # supprime le PIN de ce profil
 Avec Docker :
 
 ```bash
-docker exec -it <conteneur> python -m app.reset_pin <profile_id>
+docker exec -u sesterix -it <conteneur> python -m app.reset_pin <profile_id>
 ```
 
 Les données du profil ne sont pas modifiées et il n'est pas nécessaire de redémarrer OmniBank.

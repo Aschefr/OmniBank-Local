@@ -8,11 +8,28 @@ Usage :
     python -m app.reset_pin              # liste les profils protégés
     python -m app.reset_pin <profile_id> # supprime le PIN de ce profil
 Docker :
-    docker exec -it <conteneur> python -m app.reset_pin <profile_id>
+    docker exec -u sesterix -it <conteneur> python -m app.reset_pin <profile_id>
 """
+import os
 import sys
 
 from app.profile_manager import load_profiles_data, clear_pin, has_pin
+
+
+def _give_back_to_engine():
+    """Lancée en root (docker exec sans -u), la commande vient d'écrire des fichiers que le moteur, qui ne
+    tourne pas en root, ne pourrait plus modifier : ils sont rendus au propriétaire du dossier de données."""
+    if os.name != "posix" or os.geteuid() != 0:
+        return
+    from app.database import DATA_DIR
+    owner = os.stat(DATA_DIR)
+    if owner.st_uid == 0:
+        return
+    for root, dirs, files in os.walk(DATA_DIR):
+        for name in dirs + files:
+            path = os.path.join(root, name)
+            if os.lstat(path).st_uid == 0:
+                os.lchown(path, owner.st_uid, owner.st_gid)
 
 
 def main(argv) -> int:
@@ -39,6 +56,7 @@ def main(argv) -> int:
         return 0
 
     clear_pin(profile_id)
+    _give_back_to_engine()
     print(f"Code PIN supprimé pour le profil {profile_id} ({target.get('name', '')}).")
     print("Vous pouvez définir un nouveau PIN dans Configuration > Profils si besoin.")
     return 0

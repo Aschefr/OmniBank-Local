@@ -16,6 +16,10 @@ logger = logging.getLogger(__name__)
 
 KEEP = object()  # valid_until non fourni : garder la date de fin existante
 
+# Un souvenir est montré au modèle à chaque discussion : clé et valeur courtes
+MAX_FACT_KEY = 80
+MAX_FACT_VALUE = 400
+
 
 def _user_id(db: Session, user_name: Optional[str]) -> Optional[int]:
     if not user_name:

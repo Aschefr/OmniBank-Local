@@ -37,7 +37,8 @@ from app.services.chat.chat_prompt import load_system_prompt
 from app.services.chat.chat_snapshot import build_entity_snapshots
 from app.services.chat.tools.dispatch import UnknownTool, run_tool
 from app.services.chat.thinking import THINK_RE as _THINK_RE, without_thinking
-from app.services.chat.memory_guard import MEMORY_TOOLS, memory_notice, memory_nudge, unsaved_memory_claim
+from app.services.chat.memory_guard import (MEMORY_TOOLS, PENDING_MEMORY_RESULT, memory_card, memory_notice, memory_nudge,
+                                            pending_memory_notice, unsaved_memory_claim)
 from app.services.chat.chat_tools import (
     TOOLS,
     get_tools_for_role,
@@ -983,6 +984,15 @@ async def _run_generation_task(
                         except InvalidWriteCall as bad:
                             # Pas de carte : le modèle reçoit ce qui manque et peut rappeler l'outil
                             tool_result = {"error": "invalid_call", "message": str(bad)}
+                    elif fn_name in MEMORY_TOOLS:
+                        # Souvenir : une carte à confirmer, rien n'est écrit ni effacé avant le clic
+                        try:
+                            card = memory_card(fn_name, fn_args, session.id)
+                            detected_write_actions.append(card)
+                            card_action = card["action"]
+                            tool_result = dict(PENDING_MEMORY_RESULT)
+                        except InvalidWriteCall as bad:
+                            tool_result = {"error": "invalid_call", "message": str(bad)}
 
                     desc_status = tool_desc_map.get(card_action or fn_name) or ("Looking at your data..." if req.lang == "en" else "Consultation de vos données...")
                     await _emit(f"data: {json.dumps({'status': desc_status})}\n\n")
@@ -1000,9 +1010,6 @@ async def _run_generation_task(
                                 tool_result = run_tool(db, fn_name, fn_args, session_id=session.id, user_name=req.user_name)
                             except UnknownTool:
                                 tool_result = {"error": f"Tool '{fn_name}' is not supported or defined."}
-                            if fn_name in MEMORY_TOOLS and not (isinstance(tool_result, dict) and tool_result.get("error")):
-                                verb = "store" if fn_name == "store_financial_fact" else "forget"
-                                await _emit(f"data: {json.dumps({'fact_update': {'action': verb, 'key': fn_args.get('key')}})}\n\n")
                         except Exception as tool_err:
                             logger.error(f"[Chat] Échec de l'outil '{fn_name}' ({fn_args}) : {tool_err}", exc_info=True)
                             db.rollback()
@@ -1144,6 +1151,9 @@ async def _run_generation_task(
             # « C'est noté » sans enregistrement réel, même après la relance : le dire
             if final_text and unsaved_memory_claim(final_text, session_can_memorise, all_tool_names):
                 notice = memory_notice(req.lang)
+                final_text += notice
+                await _emit(f"data: {json.dumps({'content': notice})}\n\n")
+            elif final_text and (notice := pending_memory_notice(final_text, detected_write_actions, req.lang)):
                 final_text += notice
                 await _emit(f"data: {json.dumps({'content': notice})}\n\n")
 

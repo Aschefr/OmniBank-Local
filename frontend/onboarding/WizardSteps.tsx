@@ -2,6 +2,7 @@ import {LineIcon} from '../layout/LineIcon';
 import {Icon as WizardIcon} from '../autopilot/AutomationSettings';
 export {WizardIcon};
 import {useState} from 'react';
+import {ShortPinHint} from '../common/ShortPinHint';
 
 export interface SecurityDraft {name:string; pinEnabled:boolean; pin:string; pinConfirm:string; autoBackup:boolean}
 export interface PayDraft {day:string; amount:string; isBimonthly:boolean; day2:string}
@@ -45,6 +46,7 @@ export function ProfileSecurity({actions, t, profileName, hasPin = false, autoBa
                                 <input type="password" id="wizPinConfirmInput" value={draft.pinConfirm} onChange={e => setDraft({...draft,pinConfirm:e.currentTarget.value})} className="wizard-input" maxLength={6} placeholder="••••" style={{textAlign: 'center', letterSpacing: '4px', fontSize: '16px'}} />
                             </div>
                         </div>
+                        <ShortPinHint pin={draft.pin} t={t} id="wizShortPinHint"/>
                         <p className="wizard-hint" style={{marginTop: '8px'}}>
                             <WizardIcon name="lightbulb" size={15}/> {t('wizard_profile_pin_timeout_help')}
                         </p>

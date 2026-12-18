@@ -1,0 +1,4 @@
+# Image Docker : alertes examinées, sans effet ici.
+# CVE-2025-47273 (setuptools PackageIndex) : Trivy la lit dans pip/_vendor/vendor.txt, la liste des morceaux
+# repris par pip. pip n'embarque pas setuptools.package_index ; le vrai setuptools de l'image est à jour.
+CVE-2025-47273

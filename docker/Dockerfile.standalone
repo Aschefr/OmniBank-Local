@@ -7,14 +7,19 @@ COPY requirements.txt .
 COPY package.json .
 COPY latest.json .
 
-# Installer les dependances
-RUN apt-get update && apt-get install -y nginx gpgv && rm -rf /var/lib/apt/lists/* \
+# Installer les dependances, avec les correctifs de securite Debian publies depuis l'image de base
+RUN apt-get update && apt-get upgrade -y && apt-get install -y nginx gpgv && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir --upgrade pip setuptools wheel \
     && pip install --no-cache-dir -r requirements.txt
 
-# Trousseau des modules bancaires woob : gpgv les verifie avant installation
-COPY docker/woob-keyring/ /root/.local/share/woob/keyrings/
+# Compte sans privileges du moteur (uvicorn) ; PUID/PGID peuvent changer ses identifiants au demarrage
+RUN useradd --uid 1000 --user-group --create-home --home-dir /home/sesterix --shell /usr/sbin/nologin sesterix
+
+# Trousseau des modules bancaires woob (dans le dossier du compte du moteur) : gpgv les verifie avant installation
+COPY docker/woob-keyring/ /home/sesterix/.local/share/woob/keyrings/
 COPY docker/check_woob_keyring.py /tmp/check_woob_keyring.py
-RUN python /tmp/check_woob_keyring.py && rm /tmp/check_woob_keyring.py
+RUN chown -R sesterix:sesterix /home/sesterix \
+    && HOME=/home/sesterix python /tmp/check_woob_keyring.py && rm /tmp/check_woob_keyring.py
 
 # Copier l'application et les assets statiques
 COPY app/ ./app/

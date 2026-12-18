@@ -181,6 +181,8 @@ def reset_test_environment():
     except Exception:
         pass
     stats_cache.invalidate()
+    from app.services.credential_vault import unlock_attempts
+    unlock_attempts.reset_all()
     yield
     try:
         set_active_profile("default")

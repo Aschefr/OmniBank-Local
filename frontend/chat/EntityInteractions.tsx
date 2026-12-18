@@ -2,6 +2,7 @@ import {createContext,useContext,useEffect,useLayoutEffect,useMemo,useRef,useSta
 import {createPortal} from 'react-dom';
 import {EntityError,EntityLoading,EntityPopover,type PopoverData} from './EntityPopover';
 import {formatEntityAmount,type EntityBadgeData} from './entities';
+import {onReplyClickCapture} from './replyLinks';
 
 export interface EntityPopoverActions {
     loadEntityPopover(badge:EntityBadgeData):Promise<PopoverData>;
@@ -178,7 +179,7 @@ function EntityBadge({badge}:{badge:EntityBadgeData}) {
 export function EntityMarkup({html,badges}:{html:string;badges?:EntityBadgeData[]}) {
     return badges?.length
         ? <MarkupSlots key={html} html={html} badges={badges}/>
-        : <div style={{display:'contents'}} dangerouslySetInnerHTML={{__html:html}}/>;
+        : <div style={{display:'contents'}} onClickCapture={onReplyClickCapture} dangerouslySetInnerHTML={{__html:html}}/>;
 }
 function MarkupSlots({html,badges}:{html:string;badges:EntityBadgeData[]}) {
     const host = useRef<HTMLDivElement>(null);
@@ -187,7 +188,7 @@ function MarkupSlots({html,badges}:{html:string;badges:EntityBadgeData[]}) {
     useLayoutEffect(() => {
         setSlots(Array.from(host.current!.querySelectorAll('[data-chat-entity-slot]')));
     },[]);
-    return <><div ref={host} style={{display:'contents'}} dangerouslySetInnerHTML={markup}/>
+    return <><div ref={host} style={{display:'contents'}} onClickCapture={onReplyClickCapture} dangerouslySetInnerHTML={markup}/>
         {slots.map(slot => {
             const badge = badges[Number(slot.getAttribute('data-chat-entity-slot'))];
             return badge && createPortal(<EntityBadge key={JSON.stringify(badge)} badge={badge}/>,slot);

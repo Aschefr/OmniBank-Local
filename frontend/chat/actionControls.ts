@@ -2,6 +2,7 @@ import {renderActionReview, type ReviewRow} from './ActionDialog';
 import type { Action } from './messageContent';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
+import {memoryUpdatedEvent} from './memory';
 
 export type SyncState = 'idle' | 'syncing' | 'started' | 'retry';
 type SyncChange = (state: SyncState) => void;
@@ -108,6 +109,7 @@ export const chatActionControls = controllerMethods<Host>()({
                 key: window.i18n.t('field_label_key') || 'Clé de mémoire',
                 value: window.i18n.t('field_label_value') || 'Valeur à mémoriser',
                 private_to_session: window.i18n.t('field_label_private_to_session') || 'Privé à cette conversation',
+                valid_until: window.i18n.t('field_label_valid_until') || "Vrai jusqu'au",
                 from_account: window.i18n.t('field_label_from_account') || 'Compte source',
                 to_account: window.i18n.t('field_label_to_account') || 'Compte destination',
                 date_operation: window.i18n.t('field_label_date') || 'Date de l\'opération'
@@ -134,6 +136,7 @@ export const chatActionControls = controllerMethods<Host>()({
             };
 
             for (const [key, val] of Object.entries(actionObj.params || {})) {
+                if (key === 'session_id') continue;
                 let displayVal = val;
                 if (Array.isArray(val)) displayVal = val.join(', ');
                 else if (typeof val === 'object' && val !== null) displayVal = JSON.stringify(val);
@@ -215,6 +218,7 @@ export const chatActionControls = controllerMethods<Host>()({
             }
             const detail = legacy ? {action:action.action,entity_id:action.id} : {action:action.action};
             window.dispatchEvent(new CustomEvent('omnibank:data-changed',{detail}));
+            if (action.action === 'store_financial_fact' || action.action === 'forget_financial_fact') window.dispatchEvent(new Event(memoryUpdatedEvent));
             const title = window.i18n.t(`tool_${action.action}_title`) || window.i18n.t(`tool_${action.action}`) || action.action || '';
             const feedback = legacy
                 ? window.i18n.tp('chat_action_tx_updated_feedback',{id:action.id ?? ''})

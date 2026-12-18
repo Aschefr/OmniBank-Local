@@ -80,7 +80,8 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Trivy (fixable HIGH/CRITICAL only)
         run: |
-          docker run --rm aquasec/trivy:latest image --scanners vuln \
-            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 aschefr/sesterix:latest
+          docker run --rm -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:latest image --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /.trivyignore --exit-code 1 aschefr/sesterix:latest

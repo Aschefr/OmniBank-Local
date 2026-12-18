@@ -1,4 +1,5 @@
 import type { EntityBadgeData, EntityReplyMarkup, Snapshot } from './entities';
+import {CHAT_SANITIZE_OPTIONS} from './chatSanitize';
 
 export interface Action {
     id?: string | number;
@@ -243,7 +244,7 @@ export function prepareReply(this: Host, msg: Message):ReplyContent {
 
 
                 if (thinkContent) {
-                    const parsedThinkContent = DOMPurify.sanitize(marked.parse(thinkContent));
+                    const parsedThinkContent = DOMPurify.sanitize(marked.parse(thinkContent),CHAT_SANITIZE_OPTIONS);
                     result.think = {title:thinkTitle,html:parsedThinkContent};
                 }
                 rawContent = rawContent.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').trimStart();
@@ -256,7 +257,7 @@ export function prepareReply(this: Host, msg: Message):ReplyContent {
             result.error=cleanErr;
             displayContent='';
         } else {
-            displayContent = DOMPurify.sanitize(marked.parse(rawContent));
+            displayContent = DOMPurify.sanitize(marked.parse(rawContent),CHAT_SANITIZE_OPTIONS);
 
             // Wrap markdown tables for responsive scrolling & beautiful styling
             displayContent = displayContent.replace(/<table>([\s\S]*?)<\/table>/g, '<div class="chat-table-wrapper"><table class="chat-markdown-table">$1</table></div>');
@@ -354,6 +355,10 @@ export function prepareReply(this: Host, msg: Message):ReplyContent {
                     } else if (actionObj.action === 'delete_recurrence_template') {
                         const recName = escParams.description ? `"${escParams.description}"` : ('#' + (escParams.template_id || ''));
                         desc = window.i18n.tp ? window.i18n.tp('chat_action_propose_delete_recurrence_def', { desc: recName }) : `Suppression définitive de la charge récurrente ${recName}`;
+                    } else if (actionObj.action === 'store_financial_fact') {
+                        desc = window.i18n.tp('chat_action_propose_store_fact', { value: escParams.value, key: escParams.key });
+                    } else if (actionObj.action === 'forget_financial_fact') {
+                        desc = window.i18n.tp('chat_action_propose_forget_fact', { key: escParams.key });
                     } else if (actionObj.action === 'create_category') {
                         desc = window.i18n.tp('chat_action_propose_create_category', { name: escParams.name });
                     } else if (actionObj.action === 'delete_category') {

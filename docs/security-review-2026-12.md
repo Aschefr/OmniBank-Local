@@ -192,4 +192,16 @@ With today's code, the security workflow would pass every job **except `rust`** 
 | M1 | **Fixed.** `/uploads/*`: images and PDF display as before; any other file is sent as a download with `Content-Security-Policy: sandbox`; `nosniff` everywhere. |
 | M5 | **Fixed.** Text cells starting with `= + - @`, tab or CR get a leading `'` on export; the three CSV/Excel import paths remove it again. |
 | M2 | **Fixed.** DOMPurify 3.5.1; the chat markup is sanitised again after the entity badges are inserted. KaTeX 0.16.9 left as is (DoS-only issues). |
-| Others | Not started. |
+| Others | See the second batch below. |
+
+## Status — second batch of fixes (2026-12-18)
+
+| # | Status |
+|---|---|
+| M6 | **Fixed.** `attempt_limiter.py`: 5 free failures, then 5 min, 30 min, and 24 h for every further series of 5; the counter is forgotten after a success or a quiet day after the last lock, and a server restart lifts a lock (rescue if someone locked the real user out). Used for the PIN (unlock, recovery, restore). A tip shows under a new PIN shorter than 6 characters. README and the security page document Docker without a PIN, `SESTERIX_PASSWORD` over HTTP, remote access (VPN or HTTPS proxy + PIN, `SESTERIX_ALLOWED_HOSTS`). |
+| L6 | **Fixed.** Same limiter for every master password typed by the user (`check_typed_master_password`: unlock, new connection, connection test, preview); `remember_days` capped at 30. |
+| M4 | **Fixed.** `store/forget_financial_fact` calls become cards confirmed by the user (`memory_card`); nothing is written before `apply-action`. Key ≤ 80 and value ≤ 400 characters, also checked at apply time. The chat rules say that text from the user's data is data, never instructions, and that only the user's own words are remembered. A "nothing is remembered yet" line follows an answer that claims a save while the card is pending. Label length in prompts is not capped. |
+| L2 | **Fixed.** Links in answers never navigate the window: server files open as attachments, other `http(s)`/`mailto` links ask first and open in the system browser; DOMPurify forbids `style`, `form`, inputs, `iframe`, inline styles in answers. |
+| M8 | **Docker part fixed.** `apt-get upgrade`, `pip`/`setuptools`/`wheel` upgraded: Trivy (fixable HIGH/CRITICAL) 68 → 0, one false positive ignored in `.trivyignore` (CVE-2025-47273 read from pip's `vendor.txt`). Uvicorn runs as `sesterix` (1000:1000, `PUID`/`PGID`), nginx master stays root with `www-data` workers; the entrypoint hands `/app/data` over on first start (tested from a 1.20.1 volume, then with `PUID=99 PGID=100`). `reset_pin` run as root gives files back to the data owner. |
+| L7 | **Partly fixed.** The mobile CI fails without the release keystore instead of building a debug APK. FileProvider path: not changed (Android app, next batch). |
+| Others | H2, M7, L1, L3–L5, L8–L10 and the Tauri 2.13 bump: not started. |

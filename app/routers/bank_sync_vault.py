@@ -13,7 +13,8 @@ from app.database import get_db
 from app.models import BankConnection, GlobalConfig, Notification
 from app.profile_manager import get_active_profile
 from app.schemas.bank_sync_schemas import VaultStatusOut, VaultUnlockRequest
-from app.services.credential_vault import CredentialVault, VaultSessionManager
+from app.services.attempt_limiter import human_wait
+from app.services.credential_vault import CredentialVault, VaultSessionManager, unlock_attempts
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,25 @@ def _vault_token(
     return header_token or token
 
 
+def check_typed_master_password(db: Session, password: str, profile_id: str,
+                                 wrong_status: int = 401, wrong_detail: str = "Mot de passe maître incorrect"):
+    """Vérifie un mot de passe maître saisi, avec la limite d'essais du profil.
+
+    Le test porte sur la première connexion qui a des identifiants, même désactivée : sinon une connexion
+    désactivée laissait ouvrir le coffre avec n'importe quel mot de passe. Sans identifiants, rien à vérifier."""
+    wait = unlock_attempts.retry_after_seconds(profile_id)
+    if wait:
+        raise HTTPException(status_code=429, detail=f"Trop d'essais incorrects. Réessayez dans {human_wait(wait)}.",
+                            headers={"Retry-After": str(wait)})
+    for conn in db.query(BankConnection).order_by(BankConnection.id).all():
+        if CredentialVault.has_credentials(db, conn.id):
+            if CredentialVault.retrieve_credentials(db, conn.id, password) is None:
+                unlock_attempts.record_failure(profile_id)
+                raise HTTPException(status_code=wrong_status, detail=wrong_detail)
+            break
+    unlock_attempts.clear(profile_id)
+
+
 @router.post("/vault/unlock", response_model=Dict[str, Any])
 def unlock_vault(req: VaultUnlockRequest, db: Session = Depends(get_db)):
     """
@@ -38,14 +58,7 @@ def unlock_vault(req: VaultUnlockRequest, db: Session = Depends(get_db)):
     active_pid = get_active_profile().get("id", "default")
     connections = db.query(BankConnection).filter(BankConnection.is_active == True).all()
 
-    # Si des connexions existent, tester obligatoirement le mot de passe sur la première qui a des identifiants,
-    # même désactivée : sinon une connexion désactivée laissait ouvrir le coffre avec n'importe quel mot de passe
-    for conn in db.query(BankConnection).order_by(BankConnection.id).all():
-        if CredentialVault.has_credentials(db, conn.id):
-            creds = CredentialVault.retrieve_credentials(db, conn.id, req.master_password)
-            if creds is None:
-                raise HTTPException(status_code=401, detail="Mot de passe maître incorrect")
-            break
+    check_typed_master_password(db, req.master_password, active_pid)
 
     token = VaultSessionManager.create_session(req.master_password, req.remember_days or 7, profile_id=active_pid)
     status = VaultSessionManager.get_status(token, profile_id=active_pid)

@@ -18,11 +18,13 @@ Contrairement aux applications financières en ligne traditionnelles qui conserv
 La sécurité de vos identifiants repose sur un coffre-fort local chiffré (`bank_sync_vault.js`) :
 
 1. **Chiffrement AES-256 (Fernet) & PBKDF2** :
-   - Vos identifiants bancaires sont chiffrés sur votre disque local avec une clé dérivée de votre **Mot de passe maître** à l'aide de l'algorithme PBKDF2 (100 000 itérations avec sel cryptographique).
+   - Vos identifiants bancaires sont chiffrés sur votre disque local avec une clé dérivée de votre **Mot de passe maître** à l'aide de l'algorithme PBKDF2 (480 000 itérations avec sel cryptographique).
 2. **Déverrouillage en Mémoire Vive (RAM)** :
    - À l'ouverture de session, l'application vous invite à saisir votre mot de passe maître.
    - La clé de déchiffrement n'est conservée qu'en mémoire vive et s'efface automatiquement à la fermeture de l'application ou après une période d'inactivité.
    - Aucun mot de passe bancaire n'est jamais stocké en clair sur votre disque dur.
+   - Le coffre reste ouvert pendant la durée choisie au déverrouillage : **30 jours au plus**.
+   - Après **5 mots de passe maîtres incorrects**, il faut attendre **5 minutes**, puis **30 minutes** après 5 nouvelles erreurs, puis **24 heures** : comme pour le code PIN, deviner le mot de passe en ligne devient impossible en pratique.
 
 ---
 

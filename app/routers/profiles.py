@@ -24,7 +24,7 @@ from app.profile_manager import regenerate_recovery_code, verify_recovery_code, 
 from app.database import get_engine, get_db
 from app.request_profile import PROFILE_HEADER
 from app.init_data import init_db
-from app.services import stats_cache, pin_session
+from app.services import attempt_limiter, stats_cache, pin_session
 
 router = APIRouter(prefix="/api/profiles", tags=["profiles"])
 
@@ -97,7 +97,7 @@ def _check_attempts_allowed(profile_id: str):
     if wait:
         raise HTTPException(
             status_code=429,
-            detail=f"Trop d'essais incorrects. Réessayez dans {wait} secondes.",
+            detail=f"Trop d'essais incorrects. Réessayez dans {attempt_limiter.human_wait(wait)}.",
             headers={"Retry-After": str(wait)},
         )
 

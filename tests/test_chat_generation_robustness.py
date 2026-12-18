@@ -306,7 +306,10 @@ def test_noted_without_saving_asks_the_model_to_save(monkeypatch, gen_env):
     fake, stored, content = _run_memory(monkeypatch, gen_env, turns)
     assert len(fake.payloads) == 2
     assert "store_financial_fact" in fake.payloads[1]["messages"][-1]["content"]
-    assert stored == [("loyer_mensuel", "780 € à partir de décembre")]
+    # Rien n'est écrit avant le clic : l'appel devient une carte à confirmer
+    assert stored == []
+    assert '"action": "store_financial_fact"' in content and "780 € à partir de décembre" in content
+    assert "Rien n'est encore retenu" in content
     assert content.count("C'est noté") == 1
     assert "n'a pas été enregistrée" not in content
 
@@ -327,7 +330,7 @@ def test_noted_after_a_real_save_is_left_alone(monkeypatch, gen_env):
         [{"message": {"content": NOTED}, "done": True}],
     ]
     fake, stored, content = _run_memory(monkeypatch, gen_env, turns)
-    assert len(fake.payloads) == 2 and len(stored) == 1
+    assert len(fake.payloads) == 2 and stored == [] and content.count('"action": "store_financial_fact"') == 1
     assert "[Message automatique]" not in fake.payloads[1]["messages"][-1]["content"]
     assert "n'a pas été enregistrée" not in content
 

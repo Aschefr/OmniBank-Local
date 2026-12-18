@@ -7,6 +7,37 @@ from app.services.chat.thinking import THINK_RE as _THINK_RE
 
 MEMORY_TOOLS = {"store_financial_fact", "forget_financial_fact"}
 
+# Le modèle ne fait que proposer : un libellé bancaire piégé ne doit pas pouvoir écrire ou effacer un souvenir
+# en douce. L'appel devient une carte que l'utilisateur confirme (POST /api/chat/apply-action).
+PENDING_MEMORY_RESULT = {
+    "success": True,
+    "pending_confirmation": True,
+    "message": "Not saved yet: the user sees a card and confirms it. Tell them in one short sentence to confirm it "
+               "below. Do not write that it is saved, noted or forgotten.",
+}
+
+
+def memory_card(fn_name: str, fn_args, session_id=None) -> dict:
+    """Carte de confirmation pour un appel de store/forget_financial_fact. Lève InvalidWriteCall si l'appel ne va pas."""
+    from app.services.chat.facts import MAX_FACT_KEY, MAX_FACT_VALUE
+    from app.services.chat.tools import InvalidWriteCall
+    args = fn_args if isinstance(fn_args, dict) else {}
+    key = str(args.get("key") or "").strip()
+    if not key or len(key) > MAX_FACT_KEY:
+        raise InvalidWriteCall(f"key is required, at most {MAX_FACT_KEY} characters")
+    params = {"key": key}
+    if fn_name == "store_financial_fact":
+        value = str(args.get("value") or "").strip()
+        if not value or len(value) > MAX_FACT_VALUE:
+            raise InvalidWriteCall(f"value is required, at most {MAX_FACT_VALUE} characters")
+        params["value"] = value
+        if args.get("valid_until"):
+            params["valid_until"] = str(args["valid_until"]).strip()[:10]
+    if args.get("private_to_session") and session_id:
+        params["private_to_session"] = True
+        params["session_id"] = session_id
+    return {"action": fn_name, "params": params}
+
 _CLAIM_RE = re.compile(
     r"\bc['’]est (?:bien )?not[ée]|\bbien not[ée]"
     r"|\bj['’]ai (?:bien |également |aussi |donc )?(?:enregistr[ée]|m[ée]moris[ée]|pris (?:bonne )?note|(?:not[ée]|retenu)(?! que| qu['’]))"
@@ -51,3 +82,15 @@ def memory_nudge(lang: str) -> str:
 
 def memory_notice(lang: str) -> str:
     return _NOTICE_EN if lang == "en" else _NOTICE_FR
+
+
+_PENDING_NOTICE_FR = "\n\n*(🧠 Rien n'est encore retenu : confirmez la carte ci-dessous pour l'enregistrer.)*"
+_PENDING_NOTICE_EN = "\n\n*(🧠 Nothing is remembered yet: confirm the card below to save it.)*"
+
+
+def pending_memory_notice(text: str, cards, lang: str) -> str:
+    """« C'est noté » alors que le souvenir n'est qu'une carte à confirmer : le dire sous la réponse."""
+    proposes = any(isinstance(c, dict) and c.get("action") == "store_financial_fact" for c in cards or [])
+    if not (proposes and claims_memorised(text)):
+        return ""
+    return _PENDING_NOTICE_EN if lang == "en" else _PENDING_NOTICE_FR

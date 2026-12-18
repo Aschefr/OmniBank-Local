@@ -120,6 +120,8 @@ docker-compose up -d --build
 ```
 Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'écoute que sur la machine locale : pour y accéder depuis un autre appareil du réseau (téléphone, autre PC), lancez-le avec `SESTERIX_BIND_IP=0.0.0.0`.
 
+> **Avant d'ouvrir l'accès à d'autres appareils** : sans code PIN, un profil est ouvert à tout le réseau, et depuis l'extérieur il faut un accès chiffré (`https://`). Voir [Serveur Docker : ce qu'il faut savoir](docs/fr/pages/16_SECURITE_PIN_ET_SAUVEGARDES.md#-serveur-docker--ce-quil-faut-savoir) (PIN, `SESTERIX_PASSWORD`, `SESTERIX_ALLOWED_HOSTS`, `PUID`/`PGID`).
+
 ---
 
 ## 🛠 Stack Technique
@@ -250,6 +252,8 @@ From source:
 docker-compose up -d --build
 ```
 Access the interface at `http://localhost:8434`. The `docker-compose.yml` only listens on the local machine: to reach it from another device on your network (phone, other PC), start it with `SESTERIX_BIND_IP=0.0.0.0`.
+
+> **Before opening access to other devices**: without a PIN, a profile is open to the whole network, and from outside you need an encrypted (`https://`) access. See [Docker server: what to know](docs/en/pages/16_PROFILE_SECURITY_PIN_AND_BACKUPS.md#-docker-server-what-to-know) (PIN, `SESTERIX_PASSWORD`, `SESTERIX_ALLOWED_HOSTS`, `PUID`/`PGID`).
 
 ---
 

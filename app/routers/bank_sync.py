@@ -37,6 +37,7 @@ from app.services.bank_sync_service import (
 from app.services.bank_sync.sync_service import _connection_instance_name
 from app.profile_manager import get_active_profile
 from app.services.credential_vault import CredentialVault, VaultSessionManager
+from app.routers.bank_sync_vault import check_typed_master_password
 
 logger = logging.getLogger(__name__)
 
@@ -100,16 +101,9 @@ def create_connection(data: BankConnectionCreate, db: Session = Depends(get_db))
         )
 
     # Si des connexions avec identifiants existent déjà, valider la cohérence du mot de passe maître unique
-    existing_conns = db.query(BankConnection).all()
-    for ex_conn in existing_conns:
-        if CredentialVault.has_credentials(db, ex_conn.id):
-            test_creds = CredentialVault.retrieve_credentials(db, ex_conn.id, master_pw)
-            if test_creds is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Le mot de passe maître saisi ne correspond pas à celui de votre coffre-fort existant. Veuillez utiliser le même mot de passe maître pour tous vos comptes."
-                )
-            break
+    check_typed_master_password(
+        db, master_pw, active_pid, wrong_status=400,
+        wrong_detail="Le mot de passe maître saisi ne correspond pas à celui de votre coffre-fort existant. Veuillez utiliser le même mot de passe maître pour tous vos comptes.")
 
     # Extraire website si présent dans credentials (ex: pour le Crédit Agricole)
     website = data.credentials.get("website")
@@ -196,6 +190,8 @@ def test_existing_connection(conn_id: int, req: SyncConnectionRequest, db: Sessi
         raise HTTPException(status_code=404, detail="Connexion introuvable")
 
     active_pid = get_active_profile().get("id", "default")
+    if req.master_password:
+        check_typed_master_password(db, req.master_password, active_pid)
     pw = req.master_password or VaultSessionManager.get_password(req.vault_token, profile_id=active_pid)
     if not pw:
         raise HTTPException(status_code=401, detail="Coffre-fort verrouillé : veuillez déverrouiller votre coffre.")
@@ -338,6 +334,8 @@ def fetch_preview(conn_id: int, req: SyncConnectionRequest, db: Session = Depend
         raise HTTPException(status_code=404, detail="Connexion bancaire introuvable")
 
     active_pid = get_active_profile().get("id", "default")
+    if req.master_password:
+        check_typed_master_password(db, req.master_password, active_pid)
     pw = req.master_password or VaultSessionManager.get_password(req.vault_token, profile_id=active_pid)
     if not pw:
         raise HTTPException(status_code=401, detail="Mot de passe maître requis ou coffre verrouillé")

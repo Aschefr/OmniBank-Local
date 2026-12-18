@@ -12,6 +12,8 @@ import threading
 import time
 from typing import Optional
 
+from app.services import attempt_limiter
+
 SESSION_HEADER = "X-OmniBank-Session"
 SESSION_COOKIE = "omni_session"
 SESSION_QUERY = "omni_session"  # Ne sert plus qu'aux applications mobiles pas encore mises à jour
@@ -20,14 +22,13 @@ TICKET_QUERY = "omni_ticket"
 SESSION_IDLE_SECONDS = 24 * 3600
 TICKET_TTL_SECONDS = 60
 
-# Anti brute-force : MAX_FAILURES échecs par profil sur FAILURE_WINDOW_SECONDS
-MAX_FAILURES = 5
-FAILURE_WINDOW_SECONDS = 300
+# Anti brute-force : blocage progressif par profil (5 min, 30 min, puis 24 h), voir attempt_limiter
+MAX_FAILURES = attempt_limiter.FREE_FAILURES
+_limiter = attempt_limiter.AttemptLimiter("PIN")
 
 _lock = threading.Lock()
 _sessions: dict = {}   # token -> {"profile_id": str, "last_seen": float}
 _tickets: dict = {}    # ticket -> {"token": str, "expires_at": float}
-_failures: dict = {}   # profile_id -> [timestamps]
 
 
 def create_session(profile_id: str) -> str:
@@ -113,23 +114,15 @@ def get_request_token(request) -> Optional[str]:
 
 def retry_after_seconds(profile_id: str) -> int:
     """Secondes avant un nouvel essai autorisé (0 si autorisé)."""
-    now = time.time()
-    with _lock:
-        recent = [t for t in _failures.get(profile_id, []) if now - t < FAILURE_WINDOW_SECONDS]
-        _failures[profile_id] = recent
-        if len(recent) < MAX_FAILURES:
-            return 0
-        return int(FAILURE_WINDOW_SECONDS - (now - recent[0])) + 1
+    return _limiter.retry_after_seconds(profile_id)
 
 
 def record_failure(profile_id: str):
-    with _lock:
-        _failures.setdefault(profile_id, []).append(time.time())
+    _limiter.record_failure(profile_id)
 
 
 def clear_failures(profile_id: str):
-    with _lock:
-        _failures.pop(profile_id, None)
+    _limiter.clear(profile_id)
 
 
 def reset_all():
@@ -137,4 +130,4 @@ def reset_all():
     with _lock:
         _sessions.clear()
         _tickets.clear()
-        _failures.clear()
+    _limiter.reset_all()

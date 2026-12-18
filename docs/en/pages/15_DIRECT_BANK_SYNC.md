@@ -18,11 +18,13 @@ Unlike conventional web-based financial software that stores your banking creden
 Security for banking credentials relies on a local encrypted vault (`bank_sync_vault.js`):
 
 1. **AES-256 (Fernet) & PBKDF2 Encryption**:
-   - Banking credentials are encrypted on local disk using a key derived from your **Master Password** using PBKDF2 (100,000 hashing iterations with a cryptographic salt).
+   - Banking credentials are encrypted on local disk using a key derived from your **Master Password** using PBKDF2 (480,000 hashing iterations with a cryptographic salt).
 2. **RAM-Only Decryption**:
    - When launching a session, you are prompted to unlock your vault with your master password.
    - The decryption key exists solely in volatile memory (RAM) and is purged immediately upon quitting the application or following an idle timeout.
    - No plaintext banking passwords are ever stored on your hard drive.
+   - The vault stays open for the duration chosen when unlocking it: **30 days at most**.
+   - After **5 wrong master passwords**, you must wait **5 minutes**, then **30 minutes** after 5 more mistakes, then **24 hours**: as with the PIN, guessing the password online becomes impractical.
 
 ---
 

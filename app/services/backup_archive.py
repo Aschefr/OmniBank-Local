@@ -25,7 +25,7 @@ from app.profile_manager import (
     load_profiles_data, _save_profiles_data, ensure_profiles_initialized,
     has_pin, get_backup_key_entry, verify_pin, verify_recovery_code, set_pin,
 )
-from app.services import backup_crypto, pin_session
+from app.services import attempt_limiter, backup_crypto, pin_session
 
 logger = logging.getLogger(__name__)
 
@@ -229,7 +229,7 @@ def restore_global_archive(zip_path: str, provided: Optional[Dict[str, dict]]) -
                 continue
             wait = pin_session.retry_after_seconds(pid)
             if wait:
-                raise RestoreError(429, f"Trop d'essais incorrects pour « {need['name']} ». Réessayez dans {wait} secondes.",
+                raise RestoreError(429, f"Trop d'essais incorrects pour « {need['name']} ». Réessayez dans {attempt_limiter.human_wait(wait)}.",
                                    {"Retry-After": str(wait)})
             if has_pin(local):
                 _check_secret(pid, verify_pin(pid, secret) or verify_recovery_code(pid, secret),

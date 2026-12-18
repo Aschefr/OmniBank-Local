@@ -1,6 +1,7 @@
 import type {EntityKind,PopoverData} from './EntityPopover';
 import type {chatMessageControls} from './messageControls';
 import {controllerMethods} from '../controllerMethods';
+import {CHAT_SANITIZE_OPTIONS} from './chatSanitize';
 interface Budget {id:number;name:string;envelope_type?:string; period?:string;expenses?:number;budget_amount?:number;percent?:number;balance?:number}
 interface Account {id:number;name:string;type?:string;initial_balance?:number}
 type Category = string | {id:number; name:string};
@@ -217,7 +218,7 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
 
             walkTextNodes(container);
             // Re-sérialiser du HTML déjà nettoyé peut le transformer (mutation XSS) : on le renettoie.
-            return {html:DOMPurify.sanitize(container.innerHTML),badges};
+            return {html:DOMPurify.sanitize(container.innerHTML,CHAT_SANITIZE_OPTIONS),badges};
         } catch (e) {
             console.warn('[Chat] Erreur de rendu des badges:', e);
             return {html,badges:[]};

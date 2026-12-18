@@ -1,7 +1,23 @@
 #!/bin/sh
 
+APP_USER=sesterix
+
+# ── Compte du moteur ─────────────────────────────────────────────────
+# Le moteur ne tourne plus en root. PUID / PGID (facultatifs, comme sur Unraid ou un NAS) choisissent
+# les identifiants à qui appartiennent les données ; par défaut 1000:1000.
+if [ -n "$PGID" ] && [ "$PGID" != "$(id -g "$APP_USER")" ]; then groupmod -o -g "$PGID" "$APP_USER"; fi
+if [ -n "$PUID" ] && [ "$PUID" != "$(id -u "$APP_USER")" ]; then usermod -o -u "$PUID" "$APP_USER"; fi
+chown -R "$APP_USER:$APP_USER" "/home/$APP_USER"
+
 # S'assurer que le dossier des uploads existe dans le volume de données
 mkdir -p /app/data/uploads
+
+# Données écrites par une version précédente (en root) ou après un changement de PUID/PGID :
+# elles sont rendues au compte du moteur, une seule fois.
+if find /app/data \( ! -user "$APP_USER" -o ! -group "$APP_USER" \) -print -quit | grep -q .; then
+    echo "Attribution du dossier de données au compte $APP_USER ($(id -u "$APP_USER"):$(id -g "$APP_USER"))..."
+    chown -R "$APP_USER:$APP_USER" /app/data
+fi
 
 # ── Protection par mot de passe (optionnel) ──────────────────────────
 # Si SESTERIX_PASSWORD est défini, activer le Basic Auth Nginx.
@@ -30,5 +46,8 @@ nginx
 # Démarrer Uvicorn au premier plan sur le port interne 8435
 # uvloop + httptools = event loop C optimisé (~2-4x plus rapide que asyncio par défaut)
 # Un seul worker pour éviter les erreurs "database is locked" avec SQLite
-echo "Démarrage d'Uvicorn sur le port 8435 (uvloop)..."
-exec uvicorn app.main:app --host 127.0.0.1 --port 8435 --loop uvloop --http httptools
+# Nginx reste lancé par root (maître) avec ses ouvriers www-data ; Uvicorn passe au compte du moteur.
+echo "Démarrage d'Uvicorn sur le port 8435 (uvloop, compte $APP_USER)..."
+export HOME="/home/$APP_USER"
+exec setpriv --reuid="$APP_USER" --regid="$APP_USER" --init-groups \
+    uvicorn app.main:app --host 127.0.0.1 --port 8435 --loop uvloop --http httptools

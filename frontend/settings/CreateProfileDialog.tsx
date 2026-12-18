@@ -1,6 +1,7 @@
 import {useState, useSyncExternalStore, type CSSProperties, type FormEvent} from 'react';
 import {ProfileAppearance} from './ProfileAppearance';
 import {LineIcon} from '../layout/LineIcon';
+import {ShortPinHint} from '../common/ShortPinHint';
 import {createProfile, profileCreation} from './profileCreation';
 
 export function CreateProfileDialog() {
@@ -19,6 +20,7 @@ export function CreateProfileForm({t, create, preview, dismiss}: {
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
     const [enablePin, setEnablePin] = useState(false);
+    const [pinDraft, setPinDraft] = useState('');
     const [appearance, setAppearance] = useState({icon: '👤', color: '#e7b24f'});
     function close() {
         if (!pending) dismiss();
@@ -104,7 +106,8 @@ export function CreateProfileForm({t, create, preview, dismiss}: {
                         <input type="checkbox" role="switch" id="createProfileEnablePinCheck" className="sxe-switch" checked={enablePin} onChange={event => setEnablePin(event.currentTarget.checked)} />
                     </label>
                     <div id="createProfilePinInputGroup" className="mpf-field mpf-pin-field" hidden={!enablePin}>
-                        <input type="password" id="createProfilePinCreateInput" name="pin" autoComplete="new-password" maxLength={10} aria-label={t('profiles_create_pin_hint')} placeholder={t('profiles_create_pin_hint')} />
+                        <input type="password" id="createProfilePinCreateInput" name="pin" autoComplete="new-password" maxLength={10} aria-label={t('profiles_create_pin_hint')} placeholder={t('profiles_create_pin_hint')} onChange={event => setPinDraft(event.currentTarget.value)} />
+                        <ShortPinHint pin={pinDraft} t={t} id="createProfileShortPinHint"/>
                     </div>
                 </div>
                 <div id="createProfileError" role="alert" className="mpf-error" hidden={!error}><LineIcon name="warning-circle" size={16} />{error}</div>

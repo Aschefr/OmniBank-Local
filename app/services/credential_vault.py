@@ -19,10 +19,17 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from app.models import GlobalConfig
+from app.services.attempt_limiter import AttemptLimiter
 
 logger = logging.getLogger(__name__)
 
 PBKDF2_ITERATIONS = 480_000
+
+# Le mot de passe maître reste en mémoire vive tant que le coffre est ouvert : 30 jours au plus.
+MAX_REMEMBER_DAYS = 30
+
+# Essais du mot de passe maître saisi par l'utilisateur, par profil (même blocage progressif que le PIN)
+unlock_attempts = AttemptLimiter("Coffre bancaire")
 
 
 def _derive_fernet_key(master_password: str, salt: bytes) -> bytes:
@@ -153,7 +160,8 @@ class VaultSessionManager:
 
         pid = cls._resolve_profile_id(profile_id)
         token = secrets.token_urlsafe(32)
-        ttl_seconds = max(1, duration_days) * 86400
+        duration_days = min(max(1, int(duration_days or 7)), MAX_REMEMBER_DAYS)
+        ttl_seconds = duration_days * 86400
         expires_at = time.time() + ttl_seconds
 
         with cls._lock:
