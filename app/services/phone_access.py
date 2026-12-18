@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 SETTINGS_FILE = os.path.join(DATA_DIR, "phone_access.json")
 PORT = 8434
 DEVICE_COOKIE = "sx_device"
-DEVICE_COOKIE_MAX_AGE = 400 * 24 * 3600   # le plus long qu'acceptent les navigateurs
+DEVICE_COOKIE_MAX_AGE = 90 * 24 * 3600    # renouvelé à chaque visite ; 90 jours sans visite = association perdue
 CODE_TTL_SECONDS = 10 * 60
 CODE_MAX_ATTEMPTS = 5
 NETWORK_CACHE_SECONDS = 20
@@ -213,17 +213,20 @@ def _hash(token: str) -> str:
 
 
 def device_for_token(token: Optional[str]) -> Optional[dict]:
+    """Appareil associé à ce jeton, s'il a servi dans les 90 derniers jours."""
     if not token:
         return None
     wanted = _hash(token)
+    oldest = time.time() - DEVICE_COOKIE_MAX_AGE
     for device in _read().get("devices", []):
         if secrets.compare_digest(device.get("token_hash", ""), wanted):
-            return device
+            return device if int(device.get("last_seen") or 0) >= oldest else None
     return None
 
 
-def touch_device(device_id: str) -> None:
-    """Dernière visite, enregistrée au plus une fois par heure pour ne pas réécrire le fichier à chaque requête."""
+def touch_device(device_id: str) -> bool:
+    """Dernière visite, enregistrée au plus une fois par heure pour ne pas réécrire le fichier à chaque requête.
+    Renvoie True quand elle a été enregistrée : c'est le moment de renouveler le cookie du téléphone."""
     now = int(time.time())
     with _lock:
         data = _read()
@@ -231,7 +234,31 @@ def touch_device(device_id: str) -> None:
             if device.get("id") == device_id and now - int(device.get("last_seen") or 0) > 3600:
                 device["last_seen"] = now
                 _write(data)
-                return
+                return True
+    return False
+
+
+def device_cookie(token: str) -> str:
+    """En-tête Set-Cookie du jeton d'appareil (même forme que celui posé à l'association)."""
+    return f"{DEVICE_COOKIE}={token}; HttpOnly; Max-Age={DEVICE_COOKIE_MAX_AGE}; Path=/; SameSite=lax"
+
+
+_PHONE_BROWSER = re.compile(r"Android|iPhone|iPad|iPod|Mobile")
+
+
+def secrets_over_http_warning(client_host: Optional[str], scheme: str, user_agent: Optional[str]) -> bool:
+    """Serveur sans accès Wi-Fi géré (Docker…) : un téléphone en HTTP est prévenu avant de taper le mot de passe
+    maître ou des identifiants. Pas de refus : un VPN (Tailscale…) chiffre le trajet sans que le serveur le voie.
+    Derrière un proxy HTTPS, nginx transmet « https » et rien ne s'affiche."""
+    if guard_active() or is_loopback(client_host) or scheme == "https":
+        return False
+    return bool(_PHONE_BROWSER.search(user_agent or ""))
+
+
+def secrets_refused(client_host: Optional[str]) -> bool:
+    """Mot de passe maître et identifiants bancaires refusés : la requête vient d'un téléphone de l'accès
+    Wi-Fi, en HTTP simple, où ils passeraient en clair. Le PC lui-même (127.0.0.1) n'est jamais concerné."""
+    return guard_active() and not is_loopback(client_host)
 
 
 # ── Code d'appairage (affiché sur le PC, tapé ou scanné sur le téléphone) ──

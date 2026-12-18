@@ -305,3 +305,128 @@ def test_two_writes_in_the_same_clock_tick_are_both_seen(engine, monkeypatch):
     assert phone_access.is_enabled()
     phone_access.set_enabled(False)
     assert not phone_access.is_enabled()
+
+
+# ── Secrets bancaires et cookie d'association (bilan de sécurité, H2 option C) ──
+
+_SECRETS_CODE = "secrets_need_the_pc"
+
+
+def _refused(res):
+    return res.status_code == 403 and res.json()["detail"]["code"] == _SECRETS_CODE
+
+
+def _lenient(host, **headers):
+    """Ces tests ne regardent que le refus : la suite de la route (base sans tables) peut échouer en 500."""
+    return TestClient(app, client=host, headers=headers, raise_server_exceptions=False)
+
+
+def test_phone_never_sends_the_master_password_or_bank_logins(active):
+    pc, phone = _lenient(PC), _lenient(PHONE, **{"User-Agent": PIXEL_UA})
+    _pair(phone, pc)
+    assert _refused(phone.post("/api/bank-sync/vault/unlock", json={"master_password": "pw-test", "remember_days": 7}))
+    assert _refused(phone.post("/api/bank-sync/connections", json={
+        "backend": "fakebank", "label": "Test", "master_password": "pw-test", "credentials": {"login": "x"}}))
+    assert _refused(phone.post("/api/bank-sync/test-credentials", json={"backend": "fakebank", "credentials": {"login": "x"}}))
+    assert _refused(phone.post("/api/bank-sync/connections/1/test", json={"master_password": "pw-test"}))
+    assert _refused(phone.post("/api/bank-sync/connections/1/preview", json={"master_password": "pw-test"}))
+    assert _refused(phone.post("/api/bank-sync/trigger-auto-sync", json={"master_password": "pw-test", "force": True}))
+    # Sans secret, le téléphone garde ses usages : relevé planifié, test avec le jeton du coffre…
+    assert not _refused(phone.post("/api/bank-sync/trigger-auto-sync", json={"force": False, "trigger_source": "scheduled"}))
+    assert not _refused(phone.post("/api/bank-sync/connections/999/test", json={"vault_token": "jeton"}))
+    # Le front le sait avant toute saisie
+    assert phone.get("/api/bank-sync/vault/status").json()["secrets_on_pc_only"] is True
+    assert pc.get("/api/bank-sync/vault/status").json()["secrets_on_pc_only"] is False
+
+
+def test_the_pc_keeps_typing_its_master_password(active):
+    pc = _lenient(PC)
+    assert not _refused(pc.post("/api/bank-sync/vault/unlock", json={"master_password": "pw-test", "remember_days": 1}))
+    assert not _refused(pc.post("/api/bank-sync/test-credentials", json={"backend": "fakebank", "credentials": {}}))
+
+
+def test_without_phone_access_nothing_is_refused(engine, monkeypatch):
+    """Serveur Docker ou accès éteint : la règle ne joue pas (le choix pour Docker est à part)."""
+    monkeypatch.setattr(phone_access, "_managed", False)
+    other = _lenient(PHONE, **{"User-Agent": PIXEL_UA})
+    assert not _refused(other.post("/api/bank-sync/vault/unlock", json={"master_password": "pw-test"}))
+    assert other.get("/api/bank-sync/vault/status").json()["secrets_on_pc_only"] is False
+
+
+def _device(pc):
+    return pc.get("/api/phone-access/status").json()["devices"][0]
+
+
+def _set_last_seen(seconds_ago):
+    import time
+    data = phone_access._read()
+    data["devices"][0]["last_seen"] = int(time.time()) - seconds_ago
+    phone_access._write(data)
+
+
+def test_pairing_cookie_lasts_90_days(active):
+    pc, phone = _pc(), _phone()
+    res = _pair(phone, pc)
+    assert f"Max-Age={90 * 24 * 3600}" in res.headers["set-cookie"]
+
+
+def test_cookie_is_renewed_on_use(active):
+    pc, phone = _pc(), _phone()
+    _pair(phone, pc)
+    assert "set-cookie" not in phone.get("/api/health").headers   # visite de moins d'une heure : rien à réécrire
+    _set_last_seen(2 * 3600)
+    res = phone.get("/api/health")
+    assert res.status_code == 200
+    cookie = res.headers["set-cookie"]
+    assert cookie.startswith(f"{phone_access.DEVICE_COOKIE}={phone.cookies.get(phone_access.DEVICE_COOKIE)};")
+    assert f"Max-Age={90 * 24 * 3600}" in cookie and "HttpOnly" in cookie
+
+
+def test_phone_paired_before_the_update_stays_paired(active):
+    """Les téléphones associés avec l'ancien cookie de 400 jours passent toujours, et reçoivent le nouveau."""
+    pc, phone = _pc(), _phone()
+    _pair(phone, pc)
+    _set_last_seen(30 * 24 * 3600)
+    res = phone.get("/api/health")
+    assert res.status_code == 200
+    assert f"Max-Age={90 * 24 * 3600}" in res.headers["set-cookie"]
+
+
+def test_phone_unused_for_90_days_must_pair_again(active):
+    pc, phone = _pc(), _phone()
+    _pair(phone, pc)
+    _set_last_seen(91 * 24 * 3600)
+    assert phone.get("/api/health").status_code == 401
+
+
+# ── Serveur Docker : avertissement, jamais de refus (un VPN chiffre parfois le trajet sans que le serveur le voie) ──
+
+DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
+def _server(monkeypatch, host=PHONE, ua=PIXEL_UA, base_url="http://testserver"):
+    monkeypatch.setattr(phone_access, "_managed", False)
+    return TestClient(app, client=host, headers={"User-Agent": ua}, base_url=base_url, raise_server_exceptions=False)
+
+
+def test_docker_phone_over_http_is_warned_not_refused(engine, monkeypatch):
+    phone = _server(monkeypatch)
+    status = phone.get("/api/bank-sync/vault/status").json()
+    assert status["secrets_over_http"] is True and status["secrets_on_pc_only"] is False
+    assert not _refused(phone.post("/api/bank-sync/vault/unlock", json={"master_password": "pw-test"}))
+    assert not _refused(phone.post("/api/bank-sync/test-credentials", json={"backend": "fakebank", "credentials": {}}))
+
+
+def test_docker_no_warning_over_https_on_a_computer_or_on_the_server_itself(engine, monkeypatch):
+    def warned(**kw):
+        return _server(monkeypatch, **kw).get("/api/bank-sync/vault/status").json()["secrets_over_http"]
+    assert warned(base_url="https://testserver") is False          # proxy HTTPS : nginx transmet « https »
+    assert warned(ua=DESKTOP_UA) is False                          # ordinateur
+    assert warned(host=PC) is False                                # le serveur lui-même
+
+
+def test_windows_phone_is_refused_not_warned(active):
+    pc, phone = _pc(), _phone()
+    _pair(phone, pc)
+    status = phone.get("/api/bank-sync/vault/status").json()
+    assert status["secrets_on_pc_only"] is True and status["secrets_over_http"] is False

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Phone access (Windows app): the connection from the phone is not encrypted, so the bank vault can no longer be opened and banks can no longer be added from the phone. A message explains it before anything is typed: this is done on the PC, and the phone then benefits from the statements. A paired phone now stays paired for 90 days after its last visit, renewed on each use, instead of 400 days; phones already paired stay paired. Each phone in the list gets « Pair again », which cancels its old pairing and shows a new code
+- Docker: on a phone reaching the server over plain HTTP, a warning asks for confirmation before the master password or bank logins are typed (they would travel in clear unless through a VPN such as Tailscale); nothing is refused. Behind an HTTPS proxy, the image now passes the « https » it receives on to Sesterix, so no warning shows
+
 ## [1.21.0] - 2026-12-18
 
 - Security (Windows app): updates are now signed with a new key, protected by a password. The next update is still accepted by every installed copy; please install it when offered, because a copy that skips it will have to download the following version by hand from the GitHub releases

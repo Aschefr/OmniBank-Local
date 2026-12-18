@@ -132,5 +132,5 @@ declare global {
     function showUndoToast(message: string, actionId?: number | null, callback?: () => void): void;
     function showInlinePrompt(title: string, initial?: string, inputType?: 'text' | 'password'): Promise<string | null>;
     function showInlineMessage(title: string, message: string): Promise<void>;
-    function showInlineConfirm(title: string, message: string | HTMLElement): Promise<boolean>;
+    function showInlineConfirm(title: string, message: string | HTMLElement, okLabel?: string): Promise<boolean>;
 }

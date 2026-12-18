@@ -37,7 +37,7 @@ from app.services.bank_sync_service import (
 from app.services.bank_sync.sync_service import _connection_instance_name
 from app.profile_manager import get_active_profile
 from app.services.credential_vault import CredentialVault, VaultSessionManager
-from app.routers.bank_sync_vault import check_typed_master_password
+from app.routers.bank_sync_vault import check_typed_master_password, refuse_secrets_from_phone
 
 logger = logging.getLogger(__name__)
 
@@ -85,8 +85,9 @@ def list_connections(db: Session = Depends(get_db)):
 
 
 @router.post("/connections", response_model=BankConnectionOut)
-def create_connection(data: BankConnectionCreate, db: Session = Depends(get_db)):
+def create_connection(data: BankConnectionCreate, request: Request, db: Session = Depends(get_db)):
     """Crée une nouvelle connexion bancaire et chiffre immédiatement ses identifiants dans le coffre."""
+    refuse_secrets_from_phone(request)
     active_pid = get_active_profile().get("id", "default")
     master_pw = data.master_password
     if not master_pw and data.vault_token:
@@ -169,8 +170,9 @@ def delete_connection(conn_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/test-credentials", response_model=List[RemoteAccountOut])
-def test_credentials(data: TestConnectionRequest):
+def test_credentials(data: TestConnectionRequest, request: Request):
     """Teste des identifiants bruts et retourne la liste des comptes distants détectés."""
+    refuse_secrets_from_phone(request)
     try:
         accounts = BankSyncService.test_connection_and_list_accounts(
             backend_name=data.backend,
@@ -183,8 +185,10 @@ def test_credentials(data: TestConnectionRequest):
 
 
 @router.post("/connections/{conn_id}/test", response_model=List[RemoteAccountOut])
-def test_existing_connection(conn_id: int, req: SyncConnectionRequest, db: Session = Depends(get_db)):
+def test_existing_connection(conn_id: int, req: SyncConnectionRequest, request: Request, db: Session = Depends(get_db)):
     """Teste une connexion existante en déchiffrant les identifiants avec le mot de passe maître."""
+    if req.master_password:
+        refuse_secrets_from_phone(request)
     conn = db.query(BankConnection).filter(BankConnection.id == conn_id).first()
     if not conn:
         raise HTTPException(status_code=404, detail="Connexion introuvable")
@@ -327,8 +331,10 @@ async def test_connection_stream(
 
 
 @router.post("/connections/{conn_id}/preview")
-def fetch_preview(conn_id: int, req: SyncConnectionRequest, db: Session = Depends(get_db)):
+def fetch_preview(conn_id: int, req: SyncConnectionRequest, request: Request, db: Session = Depends(get_db)):
     """Récupère les opérations de la banque et prépare le tableau de prévisualisation (à ajouter / à rapprocher / ignorées)."""
+    if req.master_password:
+        refuse_secrets_from_phone(request)
     conn = db.query(BankConnection).filter(BankConnection.id == conn_id).first()
     if not conn:
         raise HTTPException(status_code=404, detail="Connexion bancaire introuvable")

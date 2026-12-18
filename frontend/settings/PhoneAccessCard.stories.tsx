@@ -104,6 +104,18 @@ export const RemoveAPhone: StoryObj<typeof PhoneAccessCard> = {
     },
 };
 
+// Nouveau jeton pour ce téléphone : l'ancien est effacé, puis un code d'association s'affiche aussitôt.
+export const PairAPhoneAgain: StoryObj<typeof PhoneAccessCard> = {
+    args: {service: makeService({...ON, devices: [SOFA_PHONE]}), windowsApp: makeWindowsApp()},
+    play: async ({canvas, userEvent, args}) => {
+        await userEvent.click(await canvas.findByRole('button', {name: fr.phone_access_pair_again}));
+        await expect(args.service!.removeDevice).toHaveBeenCalledWith('a1');
+        await expect(await canvas.findByText('482 913')).toBeVisible();
+        await expect(args.service!.pairingCode).toHaveBeenCalledTimes(1);
+        await expect(canvas.queryByText('iPhone · Safari')).toBeNull();
+    },
+};
+
 export const PublicWifiKeepsThePhoneOut: StoryObj<typeof PhoneAccessCard> = {
     args: {
         service: makeService({enabled: true, private_network: false, networks: [{...HOME, category: 'public'}]},

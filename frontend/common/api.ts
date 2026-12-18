@@ -8,6 +8,10 @@ async function _handleApiError(res: Response) {
         if (json && json.detail) {
             errMsg = typeof json.detail === 'string' ? json.detail : JSON.stringify(json.detail);
         }
+        // Mot de passe maître ou identifiants bancaires tapés sur un téléphone en HTTP : refusés, à faire sur le PC.
+        if (json?.detail?.code === 'secrets_need_the_pc') {
+            errMsg = window.i18n?.t('phone_secrets_on_pc_body') || json.detail.message;
+        }
         // Téléphone retiré sur le PC (accès depuis le téléphone de l'appli Windows) : retour à la saisie du code.
         if (json && json.code === 'device_not_paired' && !window.__TAURI_INTERNALS__) location.replace('/pair');
     } catch(e) {}

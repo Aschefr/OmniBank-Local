@@ -4729,6 +4729,11 @@
   "phone_access_no_device": "No paired phone yet.",
   "phone_access_device_dates": "Paired on {added} · last visit on {seen}",
   "phone_access_remove": "Remove",
-  "phone_access_vault_note": "On the phone, the bank vault opens with the master password: Windows Hello stays on this PC.",
+  "phone_access_pair_again": "Pair again",
+  "phone_access_vault_note": "The connection from the phone is not encrypted: the bank vault is opened and banks are added on this PC. Once the vault is open here, automatic statements carry on. A phone left unused for 90 days must be paired again.",
+  "phone_secrets_on_pc_title": "To do on the PC",
+  "phone_secrets_on_pc_body": "The connection from the phone is not encrypted: the master password and bank logins would travel in clear over the Wi-Fi. Opening the vault or adding a bank is done on the PC where Sesterix is installed; the phone then benefits from the statements.",
+  "phone_secrets_over_http_title": "Unencrypted connection",
+  "phone_secrets_over_http_body": "This connection to the Sesterix server is not encrypted (HTTP): the master password and bank logins will travel in clear over the network, unless through a VPN such as Tailscale. Safer: an HTTPS address, or typing them on a computer wired to the server. Continue anyway?",
   "phone_access_error": "Phone access could not be changed."
 }

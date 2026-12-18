@@ -16,10 +16,25 @@ interface DialogHost {
     _vaultUnlockToastShown: boolean; showToast(message: string, type: string): void;
     setButtonsState?(state: string): void; _startSyncPollingTracker?(): void;
 }
+/** Téléphone de l'accès Wi-Fi (HTTP) : le mot de passe maître et les identifiants se tapent sur le PC. Prévient et renvoie true. */
+export function secretsNeedThePc(vault: VaultState | null | undefined) {
+    if (!vault?.secrets_on_pc_only) return false;
+    void showInlineMessage(window.i18n.t('phone_secrets_on_pc_title'), window.i18n.t('phone_secrets_on_pc_body'));
+    return true;
+}
+
+/** Téléphone en HTTP sur un serveur (Docker…) : le mot de passe ou les identifiants passeraient en clair, sauf VPN.
+ *  Demande confirmation ; renvoie true quand la saisie peut continuer. */
+export async function secretsOverHttpConfirmed(vault: VaultState | null | undefined) {
+    if (!vault?.secrets_over_http) return true;
+    return showInlineConfirm(window.i18n.t('phone_secrets_over_http_title'), window.i18n.t('phone_secrets_over_http_body'),
+        window.i18n.t('btn_continue'));
+}
+
 export const bankDialogs = controllerMethods<DialogHost>()({
     _pwForSync: false,
     _pwWaiters: [] as ResolvePassword[],
-    promptMasterPassword(title: string | null = null, message: string | null = null, options: boolean | {forcePrompt?:boolean; forSync?:boolean} = {}) {
+    promptMasterPassword(title: string | null = null, message: string | null = null, options: boolean | {forcePrompt?:boolean; forSync?:boolean; httpConfirmed?:boolean} = {}): Promise<Password> {
         this.ensureModalsExist();
         const forcePrompt = typeof options === 'boolean' ? options : !!options.forcePrompt;
         const forSync = typeof options === 'object' && options !== null ? !!options.forSync : false;
@@ -28,6 +43,13 @@ export const bankDialogs = controllerMethods<DialogHost>()({
         // Si non forcé et déjà déverrouillé sur ce navigateur :
         if (!forcePrompt && this.vaultStatus?.is_unlocked && token) {
             return Promise.resolve("__USE_VAULT_TOKEN__");
+        }
+        if (secretsNeedThePc(this.vaultStatus)) return Promise.resolve<Password>(null);
+        const httpConfirmed = typeof options === 'object' && options !== null && !!options.httpConfirmed;
+        if (this.vaultStatus?.secrets_over_http && !httpConfirmed && !this._pwResolve) {
+            return secretsOverHttpConfirmed(this.vaultStatus).then(ok => ok
+                ? this.promptMasterPassword(title, message, {forcePrompt, forSync, httpConfirmed: true})
+                : null);
         }
 
         const isServerUnlockedWithoutToken = !!((this.vaultStatus?.server_unlocked || this.vaultStatus?.is_unlocked) && !token);

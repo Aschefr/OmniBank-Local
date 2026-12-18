@@ -2,6 +2,7 @@ import {addConnectionDialog} from './AddConnectionDialog';
 import {mappingDialog} from './ConnectionDialogs';
 import {bankAccountTypes,type BulkChoice,type DraftMapping,type QuickAccount} from './AccountMappingRows';
 import {controllerMethods} from '../controllerMethods';
+import {secretsNeedThePc,secretsOverHttpConfirmed} from './dialogs';
 import {accountMapping} from '../accounts/accountMapping';
 import type {Connection, ConnectionsProps} from './BankSyncScreen';
 import type {CredentialField} from './CredentialFields';
@@ -95,6 +96,15 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
 
     // importFile : l'assistant de démarrage reporte l'import à sa fin au lieu de l'ouvrir par-dessus lui
     openAddModal(options: {importFile?: () => void} = {}) {
+        if (secretsNeedThePc(this.vaultStatus)) return;
+        if (this.vaultStatus?.secrets_over_http) {
+            void secretsOverHttpConfirmed(this.vaultStatus).then(ok => { if (ok) this.showAddModal(options); });
+            return;
+        }
+        this.showAddModal(options);
+    },
+
+    showAddModal(options: {importFile?: () => void} = {}) {
         addConnectionDialog.current?.open({
             loadBanks: async () => { await this.loadBackends(); return this.backends; },
             banks: this.backends,

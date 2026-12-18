@@ -6,13 +6,14 @@ le verrouillage, la réinitialisation du coffre et la configuration de la synchr
 
 import logging
 from typing import Any, Dict, Optional
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import BankConnection, GlobalConfig, Notification
 from app.profile_manager import get_active_profile
 from app.schemas.bank_sync_schemas import VaultStatusOut, VaultUnlockRequest
+from app.services import phone_access
 from app.services.attempt_limiter import human_wait
 from app.services.credential_vault import CredentialVault, VaultSessionManager, unlock_attempts
 
@@ -49,12 +50,27 @@ def check_typed_master_password(db: Session, password: str, profile_id: str,
     unlock_attempts.clear(profile_id)
 
 
+SECRETS_REFUSED_CODE = "secrets_need_the_pc"
+
+
+def refuse_secrets_from_phone(request: Request) -> None:
+    """Le mot de passe maître et les identifiants bancaires ne passent jamais en clair sur le Wi-Fi :
+    depuis un téléphone de l'accès Wi-Fi (HTTP simple), la saisie se fait sur le PC."""
+    if phone_access.secrets_refused(request.client.host if request.client else None):
+        raise HTTPException(status_code=403, detail={
+            "code": SECRETS_REFUSED_CODE,
+            "message": "Depuis le téléphone, la connexion n'est pas chiffrée : le mot de passe maître et les "
+                       "identifiants bancaires se saisissent sur le PC où Sesterix est installé.",
+        })
+
+
 @router.post("/vault/unlock", response_model=Dict[str, Any])
-def unlock_vault(req: VaultUnlockRequest, db: Session = Depends(get_db)):
+def unlock_vault(req: VaultUnlockRequest, request: Request, db: Session = Depends(get_db)):
     """
     Déverrouille le coffre-fort en mémoire pour X jours pour le profil actif.
     Valide le mot de passe maître sur les connexions existantes.
     """
+    refuse_secrets_from_phone(request)
     active_pid = get_active_profile().get("id", "default")
     connections = db.query(BankConnection).filter(BankConnection.is_active == True).all()
 
@@ -103,11 +119,17 @@ def unlock_vault(req: VaultUnlockRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/vault/status", response_model=VaultStatusOut)
-def get_vault_status(token: Optional[str] = Depends(_vault_token)):
+def get_vault_status(request: Request, token: Optional[str] = Depends(_vault_token)):
     """Retourne l'état actuel de déverrouillage du coffre-fort pour le profil actif."""
     active_pid = get_active_profile().get("id", "default")
     status = VaultSessionManager.get_status(token, profile_id=active_pid)
-    return VaultStatusOut(**status)
+    client = request.client.host if request.client else None
+    return VaultStatusOut(
+        **status,
+        secrets_on_pc_only=phone_access.secrets_refused(client),
+        secrets_over_http=phone_access.secrets_over_http_warning(
+            client, request.url.scheme, request.headers.get("user-agent")),
+    )
 
 
 @router.post("/vault/lock")
@@ -178,11 +200,13 @@ def update_auto_sync_settings(data: Dict[str, Any], db: Session = Depends(get_db
 
 
 @router.post("/trigger-auto-sync")
-def run_manual_auto_sync(data: Optional[Dict[str, Any]] = None, db: Session = Depends(get_db)):
+def run_manual_auto_sync(request: Request, data: Optional[Dict[str, Any]] = None, db: Session = Depends(get_db)):
     """Déclenche un relevé automatique en arrière-plan."""
     from app.services.bank_sync_scheduler import trigger_manual_auto_sync
     active_pid = get_active_profile().get("id", "default")
     master_password = data.get("master_password") if data else None
+    if master_password:
+        refuse_secrets_from_phone(request)
     vault_token = data.get("vault_token") if data else None
     force = bool(data.get("force", False)) if data else False
     trigger_source = data.get("trigger_source", "manual") if data else "manual"

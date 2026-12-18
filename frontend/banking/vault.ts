@@ -5,7 +5,11 @@ import {publishSchedule} from './AutoSyncSchedule';
 
 import {controllerMethods} from '../controllerMethods';
 import {helloDisable} from './windowsHello';
-export interface VaultState {is_unlocked: boolean; remaining_days: number; remaining_seconds: number; server_unlocked?: boolean; vault_token?: string}
+export interface VaultState {is_unlocked: boolean; remaining_days: number; remaining_seconds: number; server_unlocked?: boolean; vault_token?: string;
+    /** Téléphone de l'accès Wi-Fi (HTTP) : mot de passe maître et identifiants se saisissent sur le PC. */
+    secrets_on_pc_only?: boolean;
+    /** Téléphone en HTTP sur un serveur (Docker…) : avertissement à confirmer avant la saisie. */
+    secrets_over_http?: boolean}
 interface SyncSettings {enabled:boolean; interval_hours:number}
 interface BankHost {
     vaultStatus: VaultState; autoSyncSettings: SyncSettings; connections: unknown[];

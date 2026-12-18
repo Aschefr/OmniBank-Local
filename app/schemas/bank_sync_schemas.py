@@ -88,6 +88,10 @@ class VaultStatusOut(BaseModel):
     remaining_days: int = 0
     expires_at: Optional[float] = None
     vault_token: Optional[str] = None
+    # Téléphone de l'accès Wi-Fi (HTTP) : mot de passe maître et identifiants se saisissent sur le PC
+    secrets_on_pc_only: bool = False
+    # Téléphone en HTTP sur un serveur (Docker…) : avertissement à confirmer avant la saisie
+    secrets_over_http: bool = False
 
 
 class TwoFAResponseRequest(BaseModel):

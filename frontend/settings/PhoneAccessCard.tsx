@@ -120,6 +120,19 @@ export function PhoneAccessCard({t, service = phoneAccessService, windowsApp = w
         }
     }
 
+    // Nouveau jeton pour ce téléphone : l'ancien (cookie copié, téléphone perdu…) ne vaut plus rien.
+    async function pairAgain(id: string) {
+        setError(null);
+        try {
+            await service.removeDevice(id);
+            await refresh();
+        } catch {
+            setError(t('phone_access_error'));
+            return;
+        }
+        await startPairing();
+    }
+
     const address = status.listening[0] ? `http://${status.listening[0]}:${status.port}` : null;
     const alertStyle = {fontSize: '12.5px', border: '1px solid color-mix(in srgb, var(--warning) 45%, transparent)', background: 'color-mix(in srgb, var(--warning) 8%, transparent)', borderRadius: '8px', padding: '10px 12px', marginBottom: '12px'};
 
@@ -201,6 +214,7 @@ export function PhoneAccessCard({t, service = phoneAccessService, windowsApp = w
                                     {fill(t('phone_access_device_dates'), {added: formatDate(device.created_at), seen: formatDate(device.last_seen)})}
                                 </span>
                             </span>
+                            <button type="button" className="btn btn-secondary" onClick={() => void pairAgain(device.id)}>{t('phone_access_pair_again')}</button>
                             <button type="button" className="btn btn-secondary" onClick={() => void remove(device.id)}>{t('phone_access_remove')}</button>
                         </li>)}
                     </ul>}

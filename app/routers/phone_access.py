@@ -208,10 +208,21 @@ class PhoneAccessGuard:
             await JSONResponse(status_code=403, content={"detail": "Accès réservé au réseau de la maison."})(scope, receive, send)
             return
         request = StarletteRequest(scope)
-        device = phone_access.device_for_token(request.cookies.get(phone_access.DEVICE_COOKIE))
+        token = request.cookies.get(phone_access.DEVICE_COOKIE)
+        device = phone_access.device_for_token(token)
         if device:
-            phone_access.touch_device(device["id"])
-            await self.app(scope, receive, send)
+            if not phone_access.touch_device(device["id"]):
+                await self.app(scope, receive, send)
+                return
+            # Visite enregistrée : le cookie repart pour 90 jours (les anciens cookies de 400 jours aussi).
+            cookie = phone_access.device_cookie(token).encode("latin-1")
+
+            async def send_with_cookie(message):
+                if message["type"] == "http.response.start":
+                    message = {**message, "headers": [*message.get("headers", []), (b"set-cookie", cookie)]}
+                await send(message)
+
+            await self.app(scope, receive, send_with_cookie)
             return
         method = scope.get("method", "GET")
         path = scope.get("path", "")

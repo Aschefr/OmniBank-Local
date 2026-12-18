@@ -2,19 +2,20 @@ import {presentDialog} from './InlineDialog';
 
 const translate = (key: string, fallback = key) => window.i18n?.t(key) || fallback;
 
-function confirmOrInform(kind: 'confirm' | 'message', title: string, message: string | HTMLElement) {
+function confirmOrInform(kind: 'confirm' | 'message', title: string, message: string | HTMLElement, okLabel?: string) {
     return new Promise<boolean>(resolve => {
         const close = presentDialog({
             kind, title: translate(title), message: typeof message === 'string' ? translate(message) : message,
-            okLabel: kind === 'confirm' ? translate('btn_confirm', 'Confirmer') : translate('btn_ok', 'Compris'),
+            okLabel: okLabel || (kind === 'confirm' ? translate('btn_confirm', 'Confirmer') : translate('btn_ok', 'Compris')),
             cancelLabel: translate('btn_cancel', 'Annuler'),
             finish(value) { close(); resolve(value); },
         });
     });
 }
 
-export function showInlineConfirm(title: string, message: string | HTMLElement) {
-    return confirmOrInform('confirm', title, message);
+/** okLabel : libellé du bouton de confirmation, déjà traduit (par défaut « Sûr ? »). */
+export function showInlineConfirm(title: string, message: string | HTMLElement, okLabel?: string) {
+    return confirmOrInform('confirm', title, message, okLabel);
 }
 
 export async function showInlineMessage(title: string, message: string) {
