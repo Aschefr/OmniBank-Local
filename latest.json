@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSCt0MFZJNFRXaC8wbDZMRlQ3YVdieWlEbWEvYmJ3SCt4aG5oVVRweE5Ob2hBZldwNHVQZXlLdFd3aDBrS1MwQ0toL0dXbFhyRXNRQ240Q1UyY2s2M1FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjEzNjUyCWZpbGU6U2VzdGVyaXhfMS4yMS4wX3g2NF9mci1GUi5tc2kKK0RjWTUwdzNwZVg2NkJyN2J5ZEp5RnRiL1BrekppTU5EQkR3VG5ieW1ETDdpRkQ3NXhONkttY2dUWWVmRDlWZzBOblNNMUFvbzJJNngrWDVUemhtQnc9PQo=",
-                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.21.0/Sesterix_1.21.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdHB2YUJwOGF3RHhSTlp0TlpOSHN4VGgwTUVSalVpN3ExUmRSQ0kybXNFZHBScGNkN3FiTGo1cTNVQ2lJa0hrRUYyZi9GL0hialU1enBCWjA1Y01OOGM5OWxCMnFiT3cwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjI2ODA2CWZpbGU6U2VzdGVyaXhfMS4yMS4xX3g2NF9mci1GUi5tc2kKYVdOVGJlcnBoUS96ODRxTktsMGxzaEhrTkp5djJZYWRFUVAvcHI3ZE4xR0FKM2cwbHo2aFFzcUJVM1ZuVHljUFBYdGh4Y29lNU1LOW0rRU9FMmJhRGc9PQo=",
+                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.21.1/Sesterix_1.21.1_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-18T17:07:32Z",
-    "version":  "1.21.0",
-    "notes":  "Securite : nouvelle cle de mise a jour, PIN, assistant, Docker"
+    "pub_date":  "2026-12-18T20:46:46Z",
+    "version":  "1.21.1",
+    "notes":  "Telephone : coffre ouvert sur le PC seulement, releves depuis le telephone, avertissement Docker"
 }
