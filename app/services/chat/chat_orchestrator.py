@@ -237,7 +237,8 @@ def execute_chat_action(
     message_id: Optional[int] = None,
     action_id: Optional[str] = None,
     user_name: Optional[str] = None,
-    vault_token: Optional[str] = None
+    vault_token: Optional[str] = None,
+    server_vault: bool = False
 ) -> dict:
     """
     Exécute de manière transactionnelle une action interactive validée par l'utilisateur.
@@ -245,7 +246,7 @@ def execute_chat_action(
     la traçabilité et l'invalidation de cache.
     """
     if not (message_id and action_id):
-        return _execute_chat_action_unlocked(db, action, params, message_id, action_id, user_name=user_name, vault_token=vault_token)
+        return _execute_chat_action_unlocked(db, action, params, message_id, action_id, user_name=user_name, vault_token=vault_token, server_vault=server_vault)
 
     key = (_resolve_profile_id(), message_id, action_id)
     with _ACTIONS_LOCK:
@@ -254,7 +255,7 @@ def execute_chat_action(
             raise HTTPException(status_code=409, detail="Action déjà en cours d'exécution.")
         _ACTIONS_IN_FLIGHT.add(key)
     try:
-        return _execute_chat_action_unlocked(db, action, params, message_id, action_id, user_name=user_name, vault_token=vault_token)
+        return _execute_chat_action_unlocked(db, action, params, message_id, action_id, user_name=user_name, vault_token=vault_token, server_vault=server_vault)
     finally:
         with _ACTIONS_LOCK:
             _ACTIONS_IN_FLIGHT.discard(key)
@@ -267,7 +268,8 @@ def _execute_chat_action_unlocked(
     message_id: Optional[int] = None,
     action_id: Optional[str] = None,
     user_name: Optional[str] = None,
-    vault_token: Optional[str] = None
+    vault_token: Optional[str] = None,
+    server_vault: bool = False
 ) -> dict:
     # Validation du mode Organisation (audit point #9)
     from app.services.budget_service import is_org_mode as _org_mode_active
@@ -308,7 +310,7 @@ def _execute_chat_action_unlocked(
     if action not in ACTION_NAMES and action not in MEMORY_TOOLS:
         raise HTTPException(status_code=400, detail=f"Action '{action}' non reconnue")
     res = run_tool(db, action, params, force_write=True, user_name=user_name or params.get("user_name"),
-                   session_id=params.get("session_id"), vault_token=vault_token)
+                   session_id=params.get("session_id"), vault_token=vault_token, server_vault=server_vault)
 
     if not res.get("success"):
         raise HTTPException(status_code=400, detail=res.get("error", "Erreur lors de l'exécution"))

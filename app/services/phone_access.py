@@ -255,6 +255,11 @@ def secrets_over_http_warning(client_host: Optional[str], scheme: str, user_agen
     return bool(_PHONE_BROWSER.search(user_agent or ""))
 
 
+def paired_phone(client_host: Optional[str], device_token: Optional[str]) -> bool:
+    """Téléphone associé de l'accès Wi-Fi (appli Windows) : jamais le PC, toujours avec un cookie d'association valide."""
+    return guard_active() and not is_loopback(client_host) and device_for_token(device_token) is not None
+
+
 def secrets_refused(client_host: Optional[str]) -> bool:
     """Mot de passe maître et identifiants bancaires refusés : la requête vient d'un téléphone de l'accès
     Wi-Fi, en HTTP simple, où ils passeraient en clair. Le PC lui-même (127.0.0.1) n'est jamais concerné."""

@@ -89,3 +89,21 @@ export const DockerPhoneIsWarnedFirst: StoryObj = {
         await expect(window.showInlineMessage).not.toHaveBeenCalled();
     },
 };
+
+// Coffre ouvert sur le PC : le téléphone lance un relevé sans mot de passe ; coffre fermé, le message reste.
+export const PhoneStartsAStatementOnceThePcOpenedTheVault: StoryObj = {
+    play: async () => {
+        const phone = host(true);
+        phone.vaultStatus = {...phone.vaultStatus, server_unlocked: true} as typeof phone.vaultStatus;
+        const sync = await bankDialogs.promptMasterPassword.call(phone as never, null, null, {forSync: true, serverVault: true});
+        await expect(sync).toBe('__USE_VAULT_TOKEN__');
+        await expect(window.showInlineMessage).not.toHaveBeenCalled();
+
+        await expect(await bankDialogs.promptMasterPassword.call(phone as never, null, null, true)).toBeNull();
+        await expect(window.showInlineMessage).toHaveBeenCalledOnce();
+
+        const closed = host(true);
+        await expect(await bankDialogs.promptMasterPassword.call(closed as never, null, null, {forSync: true, serverVault: true})).toBeNull();
+        await expect(window.showInlineMessage).toHaveBeenCalledTimes(2);
+    },
+};

@@ -98,7 +98,7 @@ def _correction_args(a: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _calls(db: Session, a: Dict[str, Any], w: bool, user: Optional[str], session_id: Optional[int],
-           vault_token: Optional[str]) -> Dict[str, Callable[[], dict]]:
+           vault_token: Optional[str], server_vault: bool = False) -> Dict[str, Callable[[], dict]]:
     """Chaque outil, avec la lecture de ses arguments. w = écrire vraiment (carte validée)."""
     return {
         # ── Lecture ──
@@ -198,7 +198,8 @@ def _calls(db: Session, a: Dict[str, Any], w: bool, user: Optional[str], session
             db, from_account=a.get("from_account"), to_account=a.get("to_account"), amount=a.get("amount"),
             date_operation=a.get("date_operation"), description=a.get("description"), category=a.get("category"),
             force_write=w, user_name=user),
-        "trigger_bank_sync": lambda: trigger_bank_sync_tool(db, force_write=w, vault_token=vault_token),
+        "trigger_bank_sync": lambda: trigger_bank_sync_tool(db, force_write=w, vault_token=vault_token,
+                                                            server_vault=server_vault),
     }
 
 
@@ -218,7 +219,7 @@ _RENAMED = {
 
 def run_tool(db: Session, name: str, args: Optional[Dict[str, Any]], *, force_write: bool = False,
              user_name: Optional[str] = None, session_id: Optional[int] = None,
-             vault_token: Optional[str] = None) -> dict:
+             vault_token: Optional[str] = None, server_vault: bool = False) -> dict:
     """Exécute l'outil `name`. Lève UnknownTool si l'outil n'existe pas."""
     args = args or {}
     if name in MERGED_TOOLS:
@@ -227,7 +228,7 @@ def run_tool(db: Session, name: str, args: Optional[Dict[str, Any]], *, force_wr
     if name in _RENAMED:
         name, convert = _RENAMED[name]
         args = convert(args)
-    call = _calls(db, args, force_write, user_name, session_id, vault_token).get(name)
+    call = _calls(db, args, force_write, user_name, session_id, vault_token, server_vault).get(name)
     if call is None:
         raise UnknownTool(name)
     return call()

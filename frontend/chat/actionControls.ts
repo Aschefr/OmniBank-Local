@@ -241,7 +241,7 @@ export const chatActionControls = controllerMethods<Host>()({
                     const pw = await bankSync.promptMasterPassword(
                         window.i18n.t('bank_sync_run_background_btn') || 'Relever en ligne',
                         window.i18n.t('bank_sync_vault_prompt_msg') || 'Entrez votre mot de passe maître pour autoriser le relevé en tâche de fond :',
-                        { forSync: true, forcePrompt: true }
+                        { forSync: true, forcePrompt: true, serverVault: true }
                     );
                     if (!pw) return;
                 }

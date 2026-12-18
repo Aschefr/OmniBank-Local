@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services import phone_access
 from app.models import AIFact, Category, ChatMessage, ChatSession, OrgUser
 from app.schemas.api_schemas import (
     AIFactCreate,
@@ -444,6 +445,9 @@ async def apply_chat_action(req: ChatApplyActionRequest, request: Request, db: S
         action_id=req.action_id,
         user_name=user_name,
         vault_token=request.headers.get("x-omnibank-vault-token"),
+        # Téléphone associé de l'accès Wi-Fi : un relevé peut s'appuyer sur le coffre ouvert sur le PC
+        server_vault=phone_access.paired_phone(request.client.host if request.client else None,
+                                               request.cookies.get(phone_access.DEVICE_COOKIE)),
     )
 
 

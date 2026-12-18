@@ -4730,9 +4730,9 @@
   "phone_access_device_dates": "Associé le {added} · dernière visite le {seen}",
   "phone_access_remove": "Retirer",
   "phone_access_pair_again": "Associer à nouveau",
-  "phone_access_vault_note": "Depuis le téléphone, la connexion n'est pas chiffrée : le coffre bancaire s'ouvre et les banques s'ajoutent sur ce PC. Une fois le coffre ouvert ici, les relevés automatiques continuent. Un téléphone qui ne sert pas pendant 90 jours devra être associé à nouveau.",
+  "phone_access_vault_note": "Depuis le téléphone, la connexion n'est pas chiffrée : le coffre bancaire s'ouvre et les banques s'ajoutent sur ce PC. Une fois le coffre ouvert ici, les relevés se lancent aussi depuis le téléphone. Un téléphone qui ne sert pas pendant 90 jours devra être associé à nouveau.",
   "phone_secrets_on_pc_title": "À faire sur le PC",
-  "phone_secrets_on_pc_body": "Depuis le téléphone, la connexion n'est pas chiffrée : le mot de passe maître et les identifiants bancaires passeraient en clair sur le Wi-Fi. Ouvrir le coffre ou ajouter une banque se fait sur le PC où Sesterix est installé ; le téléphone profite ensuite des relevés.",
+  "phone_secrets_on_pc_body": "Depuis le téléphone, la connexion n'est pas chiffrée : le mot de passe maître et les identifiants bancaires passeraient en clair sur le Wi-Fi. Ouvrir le coffre ou ajouter une banque se fait sur le PC où Sesterix est installé. Une fois le coffre ouvert sur le PC, les relevés se lancent aussi depuis le téléphone.",
   "phone_secrets_over_http_title": "Connexion non chiffrée",
   "phone_secrets_over_http_body": "Cette connexion au serveur Sesterix n'est pas chiffrée (HTTP) : le mot de passe maître et les identifiants bancaires passeront en clair sur le réseau, sauf à travers un VPN comme Tailscale. Plus sûr : une adresse en HTTPS, ou la saisie depuis un ordinateur relié au serveur par câble. Continuer quand même ?",
   "phone_access_error": "L'accès depuis le téléphone n'a pas pu être modifié."

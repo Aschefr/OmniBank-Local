@@ -34,7 +34,7 @@ export async function secretsOverHttpConfirmed(vault: VaultState | null | undefi
 export const bankDialogs = controllerMethods<DialogHost>()({
     _pwForSync: false,
     _pwWaiters: [] as ResolvePassword[],
-    promptMasterPassword(title: string | null = null, message: string | null = null, options: boolean | {forcePrompt?:boolean; forSync?:boolean; httpConfirmed?:boolean} = {}): Promise<Password> {
+    promptMasterPassword(title: string | null = null, message: string | null = null, options: boolean | {forcePrompt?:boolean; forSync?:boolean; httpConfirmed?:boolean; serverVault?:boolean} = {}): Promise<Password> {
         this.ensureModalsExist();
         const forcePrompt = typeof options === 'boolean' ? options : !!options.forcePrompt;
         const forSync = typeof options === 'object' && options !== null ? !!options.forSync : false;
@@ -43,6 +43,11 @@ export const bankDialogs = controllerMethods<DialogHost>()({
         // Si non forcé et déjà déverrouillé sur ce navigateur :
         if (!forcePrompt && this.vaultStatus?.is_unlocked && token) {
             return Promise.resolve("__USE_VAULT_TOKEN__");
+        }
+        // Téléphone de l'accès Wi-Fi, relevé demandé : le coffre ouvert sur le PC suffit, sans mot de passe ni jeton.
+        const serverVault = typeof options === 'object' && options !== null && !!options.serverVault;
+        if (serverVault && this.vaultStatus?.secrets_on_pc_only && this.vaultStatus.server_unlocked) {
+            return Promise.resolve<Password>('__USE_VAULT_TOKEN__');
         }
         if (secretsNeedThePc(this.vaultStatus)) return Promise.resolve<Password>(null);
         const httpConfirmed = typeof options === 'object' && options !== null && !!options.httpConfirmed;

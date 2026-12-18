@@ -296,7 +296,7 @@ export const syncController = controllerMethods<SyncHost>()({
             pw = await this.promptMasterPassword(
                 window.i18n ? window.i18n.t('bank_sync_run_background_btn') || 'Relever en ligne' : 'Relever en ligne',
                 window.i18n ? window.i18n.t('bank_sync_vault_prompt_msg') || 'Entrez votre mot de passe maître pour autoriser le relevé en tâche de fond :' : 'Entrez votre mot de passe maître pour autoriser le relevé en tâche de fond :',
-                { forSync: true, forcePrompt: true }
+                { forSync: true, forcePrompt: true, serverVault: true }
             );
 
             if (!pw) {
@@ -349,7 +349,7 @@ export const syncController = controllerMethods<SyncHost>()({
                 const retryPw = await this.promptMasterPassword(
                     window.i18n ? window.i18n.t('bank_sync_run_background_btn') : 'Relevé en arrière-plan',
                     window.i18n ? window.i18n.t('bank_sync_vault_prompt_msg') : 'Veuillez déverrouiller le coffre avec votre mot de passe maître :',
-                    { forSync: true, forcePrompt: true }
+                    { forSync: true, forcePrompt: true, serverVault: true }
                 );
                 if (retryPw) {
                     return this.triggerBackgroundSyncNow();
@@ -459,7 +459,7 @@ export const syncController = controllerMethods<SyncHost>()({
             pw = await this.promptMasterPassword(
                 window.i18n ? window.i18n.t('bank_sync_modal_title') : 'Synchronisation bancaire',
                 window.i18n ? window.i18n.t('bank_sync_master_pw_modal_msg') : 'Entrez votre mot de passe maître pour synchroniser vos comptes :',
-                { forSync: true } // ce relevé part juste après : pas un second en même temps
+                { forSync: true, serverVault: true } // ce relevé part juste après : pas un second en même temps
             );
         }
         if (!pw) return;

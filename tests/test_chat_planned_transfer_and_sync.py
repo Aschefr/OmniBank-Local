@@ -493,3 +493,44 @@ def test_bridge_restitution_briefing_prompt(db_session):
 
 
 
+
+
+def test_trigger_bank_sync_paired_phone_uses_the_vault_opened_on_the_pc(db_session):
+    """Téléphone associé de l'accès Wi-Fi : le coffre ouvert sur le PC suffit, sans jeton ; fermé, rien ne part."""
+    from app.profile_manager import get_active_profile
+    from app.services.credential_vault import VaultSessionManager
+    pid = get_active_profile().get("id", "default")
+    with patch.object(db_session, "query") as mock_query:
+        mock_conn = MagicMock()
+        mock_conn.is_active = True
+        mock_query.return_value.filter.return_value.all.return_value = [mock_conn]
+        with patch("app.services.bank_sync.auto_sync.is_background_sync_running", return_value=False), \
+                patch("app.services.bank_sync.auto_sync.trigger_manual_auto_sync") as mock_launch:
+            mock_launch.return_value = {"ok": True}
+            VaultSessionManager.lock_all()
+            res = trigger_bank_sync_tool(db_session, force_write=True, server_vault=True)
+            assert res.get("success") is False and "coffre-fort" in res.get("error", "").lower()
+            mock_launch.assert_not_called()
+            pc = VaultSessionManager.create_session("mot-de-passe-invente", 1, profile_id=pid)
+            try:
+                res = trigger_bank_sync_tool(db_session, force_write=True, server_vault=True)
+                assert res.get("success") is True
+                assert mock_launch.call_args.kwargs["device_only"] is False
+                assert mock_launch.call_args.kwargs["vault_token"] is None
+                assert pc not in str(res) and "mot-de-passe-invente" not in str(res)
+            finally:
+                VaultSessionManager.lock_session(pc)
+
+
+def test_apply_action_passes_server_vault_only_for_a_paired_phone():
+    """La route ne laisse le coffre du PC qu'à un téléphone associé (garde de l'appli Windows et cookie valide)."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.services import phone_access
+    seen = []
+    with patch("app.routers.chat.execute_chat_action", side_effect=lambda *a, **kw: seen.append(kw) or {"success": True}):
+        for paired in (False, True):
+            with patch.object(phone_access, "paired_phone", return_value=paired):
+                res = TestClient(app).post("/api/chat/apply-action", json={"action": "trigger_bank_sync", "params": {}})
+                assert res.status_code == 200
+    assert [kw["server_vault"] for kw in seen] == [False, True]

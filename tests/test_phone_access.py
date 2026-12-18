@@ -430,3 +430,51 @@ def test_windows_phone_is_refused_not_warned(active):
     _pair(phone, pc)
     status = phone.get("/api/bank-sync/vault/status").json()
     assert status["secrets_on_pc_only"] is True and status["secrets_over_http"] is False
+
+
+# ── Relevé lancé depuis le téléphone associé, coffre ouvert sur le PC (choix de l'utilisateur, option 2) ──
+
+from app.services.credential_vault import VaultSessionManager  # noqa: E402
+
+_MANUAL = {"force": True, "trigger_source": "manual"}
+
+
+@pytest.fixture
+def pc_vault():
+    """Coffre ouvert sur le PC (session du serveur), refermé après le test."""
+    VaultSessionManager.lock_all()
+    yield lambda: VaultSessionManager.create_session("pw-test", duration_days=1)
+    VaultSessionManager.lock_all()
+
+
+def test_paired_phone_starts_a_statement_once_the_pc_opened_the_vault(active, pc_vault):
+    pc, phone = _lenient(PC), _lenient(PHONE, **{"User-Agent": PIXEL_UA})
+    _pair(phone, pc)
+    locked = phone.post("/api/bank-sync/trigger-auto-sync", json=_MANUAL)
+    assert locked.status_code == 401                                   # coffre fermé : rien ne part
+    pc_vault()
+    res = phone.post("/api/bank-sync/trigger-auto-sync", json=_MANUAL)
+    assert res.status_code == 200 and res.json()["ok"] is True, res.text
+    assert "vault_token" not in res.text and "pw-test" not in res.text  # ni jeton ni secret vers le téléphone
+
+
+def test_phone_cut_by_pair_again_cannot_start_a_statement(active, pc_vault):
+    pc, phone = _lenient(PC), _lenient(PHONE, **{"User-Agent": PIXEL_UA})
+    _pair(phone, pc)
+    pc_vault()
+    device = pc.get("/api/phone-access/status").json()["devices"][0]
+    pc.delete(f"/api/phone-access/devices/{device['id']}")
+    res = phone.post("/api/bank-sync/trigger-auto-sync", json=_MANUAL)
+    assert res.status_code != 200 and not res.text.count('"ok":true')
+
+
+def test_pc_without_its_token_still_needs_the_password(active, pc_vault):
+    pc_vault()
+    res = _lenient(PC).post("/api/bank-sync/trigger-auto-sync", json=_MANUAL)
+    assert res.status_code == 401 and "cet appareil" in res.json()["detail"]
+
+
+def test_docker_phone_still_needs_its_own_unlock(engine, monkeypatch, pc_vault):
+    pc_vault()
+    res = _server(monkeypatch).post("/api/bank-sync/trigger-auto-sync", json=_MANUAL)
+    assert res.status_code == 401 and "cet appareil" in res.json()["detail"]

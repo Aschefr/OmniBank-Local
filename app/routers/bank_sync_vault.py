@@ -212,7 +212,11 @@ def run_manual_auto_sync(request: Request, data: Optional[Dict[str, Any]] = None
     trigger_source = data.get("trigger_source", "manual") if data else "manual"
     # Relevé demandé à la main : seulement depuis un appareil déverrouillé (son jeton ou le mot de passe).
     # Le rappel du planificateur (force=False, « scheduled ») peut s'appuyer sur la session du serveur.
-    device_only = force or trigger_source == "manual"
+    # Un téléphone associé de l'accès Wi-Fi ne tape jamais le mot de passe (refusé en HTTP) : le coffre ouvert
+    # sur le PC lui suffit. Il ne reçoit ni jeton ni secret, seulement le lancement du relevé.
+    client = request.client.host if request.client else None
+    paired_phone = phone_access.paired_phone(client, request.cookies.get(phone_access.DEVICE_COOKIE))
+    device_only = (force or trigger_source == "manual") and not paired_phone
     res = trigger_manual_auto_sync(
         master_password=master_password,
         vault_token=vault_token,
