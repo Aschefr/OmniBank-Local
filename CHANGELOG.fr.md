@@ -2,6 +2,14 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [Unreleased]
+
+- Sécurité (appli Windows) : les mises à jour sont maintenant signées avec une nouvelle clé, protégée par un mot de passe. La prochaine mise à jour est encore acceptée par toutes les copies installées ; mieux vaut l'installer quand elle est proposée, car une copie qui la saute devra télécharger la suivante à la main depuis les versions publiées sur GitHub
+- Sécurité : un autre site ouvert dans le même navigateur ne peut plus faire agir Sesterix à sa place (par exemple restaurer une sauvegarde ou réinitialiser le coffre bancaire d'un profil sans code PIN)
+- Sécurité : les justificatifs autres que les images et les PDF sont maintenant téléchargés au lieu d'être ouverts dans Sesterix, pour qu'un fichier piégé importé avec un relevé ne puisse rien lancer
+- Export CSV : un libellé qui commence par =, +, - ou @ ne devient plus une formule active dans Excel ou LibreOffice ; réimporter l'export redonne les mêmes libellés
+- Sécurité : le composant qui nettoie les réponses de l'assistant est mis à jour, et l'appli Windows reçoit les derniers correctifs de ses composants de connexion sécurisée
+
 ## [1.20.1] - 2026-12-18
 
 - Cockpit et Budgets : un appui sur la pastille qui montre l'écart d'un montant indique maintenant quand le montant a vraiment bougé (le relevé arrivé en arrière-plan, l'opération enregistrée, l'ajustement de l'Auto-Pilote), et non le moment où il a été vu à l'écran

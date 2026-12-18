@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from app.database import get_db
 from app.models import Transaction, Account, Category, RecurrenceTemplate
 from app.services import stats_cache
+from app.utils.csv_formula import neutralize_formula, restore_formula_text
 from app.services.csv_parser import (
     detect_multi_account_sections,
     extract_all_sections_parsed
@@ -43,7 +44,7 @@ async def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db)
             decoded_content = content.decode('latin-1')
 
         # Read CSV with pandas
-        df = pd.read_csv(StringIO(decoded_content), sep=';', dtype=str)
+        df = pd.read_csv(StringIO(decoded_content), sep=';', dtype=str).map(restore_formula_text)
         
         # Strip all column names
         df.columns = df.columns.str.strip()
@@ -296,20 +297,20 @@ def export_csv(db: Session = Depends(get_db), cols: str = Query(None, descriptio
         row = {
             "Date de saisie": (tx.date_saisie or tx.date_operation).strftime("%d/%m/%Y"),
             "Date opération": tx.date_operation.strftime("%d/%m/%Y"),
-            "Description": tx.description,
+            "Description": neutralize_formula(tx.description),
             "Montant": f"{tx.amount:.2f}".replace('.', ','),
-            "Type": TYPE_KEY_TO_FR.get(tx.type, tx.type),
-            "Catégorie": tx.category or "",
+            "Type": neutralize_formula(TYPE_KEY_TO_FR.get(tx.type, tx.type)),
+            "Catégorie": neutralize_formula(tx.category or ""),
             "Date de rapprochement": tx.reconciliation_date.strftime("%d/%m/%Y") if tx.reconciliation_date else "",
             "Répétition mensuelle": "VRAI" if tx.is_monthly else "FAUX",
             "Répétition annuelle": "VRAI" if tx.is_yearly else "FAUX",
             "Répétition bi-mensuelle": "VRAI" if tx.is_bimonthly else "FAUX",
             "Jour de récurrence 1": tx.recurrence_day_1 if tx.recurrence_day_1 else "",
             "Jour de récurrence 2": tx.recurrence_day_2 if tx.recurrence_day_2 else "",
-            "Documents joints": tx.attachments or "",
-            "Bordereau de chèque": tx.check_slip_number or "",
-            "Depuis": accounts.get(tx.from_account_id, ""),
-            "Vers": accounts.get(tx.to_account_id, ""),
+            "Documents joints": neutralize_formula(tx.attachments or ""),
+            "Bordereau de chèque": neutralize_formula(tx.check_slip_number or ""),
+            "Depuis": neutralize_formula(accounts.get(tx.from_account_id, "")),
+            "Vers": neutralize_formula(accounts.get(tx.to_account_id, "")),
             "ID": tx.csv_id or tx.id
         }
         data.append(row)
@@ -344,7 +345,7 @@ def parse_file_to_raw_data(filename: str, content: bytes) -> list:
         if len(sheets_dict) == 1:
             sheet_title = list(sheets_dict.keys())[0]
             first_df = list(sheets_dict.values())[0]
-            sheet_rows = [[str(x) if pd.notna(x) else '' for x in row] for row in first_df.values.tolist()]
+            sheet_rows = [[restore_formula_text(str(x)) if pd.notna(x) else '' for x in row] for row in first_df.values.tolist()]
             # Si le nom d'onglet est descriptif (ex: "Compte Courant", "Livret A"), préfixer l'en-tête de section
             if str(sheet_title).strip().lower() not in ('sheet1', 'feuil1', 'feuil 1', 'sheet 1'):
                 return [[f"Compte : {sheet_title}"]] + sheet_rows
@@ -355,7 +356,7 @@ def parse_file_to_raw_data(filename: str, content: bytes) -> list:
         for sheet_name, df in sheets_dict.items():
             if df.empty or len(df.values) == 0:
                 continue
-            sheet_rows = [[str(x) if pd.notna(x) else '' for x in row] for row in df.values.tolist()]
+            sheet_rows = [[restore_formula_text(str(x)) if pd.notna(x) else '' for x in row] for row in df.values.tolist()]
             if any(any(str(c).strip() for c in r) for r in sheet_rows):
                 all_rows.append([f"Compte : {sheet_name}"])
                 all_rows.extend(sheet_rows)
@@ -380,7 +381,7 @@ def parse_file_to_raw_data(filename: str, content: bytes) -> list:
             delim = ','
 
     reader = csv.reader(StringIO(decoded), delimiter=delim)
-    return [[str(x).strip() for x in row] for row in reader]
+    return [[restore_formula_text(str(x).strip()) for x in row] for row in reader]
 
 
 @router.post("/save_account_mapping")

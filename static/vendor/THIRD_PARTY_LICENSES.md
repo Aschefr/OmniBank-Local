@@ -16,7 +16,7 @@ Ces composants restent régis par leurs licences open-source respectives (permis
 | **Hammer.js** | 2.0.8 | Jorik Tangelder | MIT License |
 | **chartjs-plugin-zoom** | 2.2.0 | chartjs-plugin-zoom Contributors | MIT License |
 | **Marked.js** | 15.0.12 | Christopher Jeffrey | MIT License |
-| **DOMPurify** | 3.0.6 | Cure53 & Dr.-Ing. Mario Heiderich | Apache License 2.0 / MPL 2.0 (Dual License) |
+| **DOMPurify** | 3.5.1 | Cure53 & Dr.-Ing. Mario Heiderich | Apache License 2.0 / MPL 2.0 (Dual License) |
 | **KaTeX** | 0.16.9 | Khan Academy and other contributors | MIT License |
 | **Flag Icons** | 7.2.3 | Panayiotis Lipiridis (lipis) | MIT License |
 | **Swagger UI** | 5.x | SmartBear Software | Apache License 2.0 |

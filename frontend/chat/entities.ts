@@ -216,7 +216,8 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
             };
 
             walkTextNodes(container);
-            return {html:container.innerHTML,badges};
+            // Re-sérialiser du HTML déjà nettoyé peut le transformer (mutation XSS) : on le renettoie.
+            return {html:DOMPurify.sanitize(container.innerHTML),badges};
         } catch (e) {
             console.warn('[Chat] Erreur de rendu des badges:', e);
             return {html,badges:[]};

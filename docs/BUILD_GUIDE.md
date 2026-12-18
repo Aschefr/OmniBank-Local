@@ -213,28 +213,38 @@ rsign2 brut (INCOMPATIBLE):
 Un outil Rust custom utilise la **même version exacte** de la crate `minisign`
 que `tauri-cli` (v0.7.3), garantissant la compatibilité.
 
-**Générer des clés** :
+> 🔐 **Rotation 2026-12** : l'ancienne clé (`src-tauri/.tauri-private-key`, mot de passe vide) est
+> exposée dans l'historique git public (voir `docs/security-review-2026-12.md`, H1). La nouvelle clé
+> est chiffrée par un mot de passe et rangée **hors du dépôt**, dans le dossier `.secrets\sesterix-updater\` voisin du dossier du projet
+> (`updater.key`, `updater.pub`, `updater.pub.b64`, `password.txt`). `release.ps1` choisit la clé tout seul :
+> celle dont la clé publique était dans la release précédente (seule acceptée par les copies installées),
+> puis vérifie la signature avant de publier. La première release après la rotation est donc signée
+> avec l'ancienne clé et embarque la nouvelle clé publique ; les suivantes utilisent la nouvelle.
+> Une copie qui saute cette release de transition devra réinstaller le MSI à la main.
+
+Le mot de passe passe par la variable d'environnement `SESTERIX_UPDATER_KEY_PASSWORD`
+(jamais en argument). Sans elle, l'outil utilise un mot de passe vide : ancienne clé seulement.
+
+**Générer des clés** (hors de tout dépôt git ; refuse d'écraser une clé existante) :
 ```powershell
 cd scripts\gen-keys
-cargo run --release -- generate
-# Produit : tauri-private-key, tauri-public-key, tauri-private-key.b64
-# Affiche la pubkey base64 pour tauri.conf.json
+$env:SESTERIX_UPDATER_KEY_PASSWORD = "<mot de passe de 20 caractères ou plus>"
+cargo run --release -- generate "..\..\..\.secrets\sesterix-updater"
+# Produit : updater.key (chiffrée), updater.pub, updater.pub.b64 (à mettre dans tauri.conf.json)
 ```
 
-**Signer un MSI** :
+**Signer puis vérifier un MSI** :
 ```powershell
 cd scripts\gen-keys
-.\target\release\gen-tauri-keys.exe sign `
-    "..\..\src-tauri\target\release\bundle\msi\OmniBank_X.Y.Z_x64_fr-FR.msi" `
-    "..\..\src-tauri\.tauri-private-key"
-# Produit : .sig file + affiche la signature base64 pour latest.json
+.\target\release\gen-tauri-keys.exe sign <msi> <clé privée>        # mot de passe : variable ci-dessus
+.\target\release\gen-tauri-keys.exe verify <msi> <msi>.sig <clé publique (fichier minisign)>
+# sign produit le .sig et affiche la signature base64 pour latest.json
 ```
 
 ### Après génération de clés
 
-1. Copier `tauri-private-key` → `src-tauri/.tauri-private-key`
-2. Copier `tauri-public-key` → `src-tauri/.tauri-public-key`
-3. Mettre la **pubkey base64** (affichée par l'outil) dans `tauri.conf.json` :
+1. Ne rien copier dans le dépôt : les clés restent dans `.secrets\sesterix-updater\`.
+2. Mettre le contenu de `updater.pub.b64` dans `tauri.conf.json` :
 
 ```json
 {
@@ -277,8 +287,9 @@ brut du .sig, mais son encodage base64 complet) :
 
 | Fichier | Localisation | Git | Notes |
 |---------|-------------|-----|-------|
-| **Clé privée** | `src-tauri/.tauri-private-key` | ❌ gitignored | **NE PAS PERDRE** — si perdue, impossible de signer les futures mises à jour |
-| **Clé publique** | `src-tauri/.tauri-public-key` | ✅ commité | Référencée (en base64) dans `tauri.conf.json` |
+| **Clé privée** | `..\.secrets\sesterix-updater\updater.key` + `password.txt` (à côté du dossier du projet) | ❌ hors dépôt (à sauvegarder) | **NE PAS PERDRE** — si perdue, impossible de signer les futures mises à jour |
+| **Clé publique** | `.secrets\sesterix-updater\updater.pub.b64` | ✅ copiée dans `tauri.conf.json` | |
+| Ancienne clé (avant 2026-12) | `src-tauri/.tauri-private-key` | ❌ gitignored, mais **publique dans l'historique** | Sert uniquement à signer la release de transition |
 
 > ⚠️ **Bootstrap** : Si vous changez les clés de signature, les utilisateurs avec
 > l'ancienne clé publique ne pourront pas vérifier les nouvelles mises à jour.
@@ -353,9 +364,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_sidecar.ps1
 npx tauri build
 
 # 4. Signer le MSI
+# (cle et mot de passe : voir « Signature et Clés » ; release.ps1 fait le bon choix tout seul)
 .\scripts\gen-keys\target\release\gen-tauri-keys.exe sign `
-    src-tauri\target\release\bundle\msi\OmniBank_X.Y.Z_x64_fr-FR.msi `
-    src-tauri\.tauri-private-key
+    src-tauri\target\release\bundle\msi\Sesterix_X.Y.Z_x64_fr-FR.msi `
+    <cle privee>
 # -> copier la signature base64 affichee dans latest.json
 
 # 5. Mettre a jour latest.json (version, signature base64, url)
@@ -559,7 +571,7 @@ Si les clés sont régénérées, les versions précédemment installées ne pou
 pas vérifier les nouvelles signatures.
 
 **Solution** : Les utilisateurs devront réinstaller manuellement le nouveau MSI.
-**Prévention** : Ne JAMAIS perdre la clé privée `src-tauri/.tauri-private-key`.
+**Prévention** : Ne JAMAIS perdre la clé privée `.secrets\sesterix-updater\updater.key` ni son mot de passe. Pour changer de clé, suivre la méthode de transition décrite dans « Signature et Clés » (`release.ps1` la gère).
 
 ### 10. Badge de version invisible dans le header
 
@@ -655,7 +667,7 @@ std::thread::sleep(Duration::from_millis(300));
 # === BUILD COMPLET MANUEL ===
 powershell -ExecutionPolicy Bypass -File .\scripts\build_sidecar.ps1
 npx tauri build
-.\scripts\gen-keys\target\release\gen-tauri-keys.exe sign <msi> src-tauri\.tauri-private-key
+.\scripts\gen-keys\target\release\gen-tauri-keys.exe sign <msi> <cle privee>   # voir « Signature et Clés »
 
 # === DEV MODE ===
 uvicorn app.main:app --host 127.0.0.1 --port 8434 --reload

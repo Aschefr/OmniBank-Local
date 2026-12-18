@@ -1,0 +1,7 @@
+# Test fixtures with invented values, flagged by the generic-api-key rule (checked 2026-12-18).
+254c8f08dc7a7e5d6c90cd0f5279feec573c7607:tests/test_bank_sync.py:generic-api-key:186
+5c43b0fc3ca2f6dbdcf603951b46d14f5c14100d:tests/test_chat_planned_transfer_and_sync.py:generic-api-key:366
+6e8e651673254ef33d7c102a6fa33801dd6d1ad6:tests/test_diagnostics.py:generic-api-key:35
+8c3bbcfb142084a6256d74d39c9541eed360bba5:tests/test_automated_suite.py:generic-api-key:733
+8c3bbcfb142084a6256d74d39c9541eed360bba5:tests/test_automated_suite.py:generic-api-key:742
+8c3bbcfb142084a6256d74d39c9541eed360bba5:tests/test_automated_suite.py:generic-api-key:743

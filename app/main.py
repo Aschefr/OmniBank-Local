@@ -382,6 +382,59 @@ _CORS_ORIGINS = [
 ]
 _CORS_ORIGIN_REGEX = r"^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|100\.\d{1,3}\.\d{1,3}\.\d{1,3}|.*\.ts\.net|.*\.local)(:\d+)?$"
 
+# Écritures venues d'un autre site (CSRF) : une page web visitée peut envoyer un formulaire ou un fichier
+# vers 127.0.0.1 ou vers le serveur du réseau local sans que CORS l'en empêche (CORS ne bloque que la
+# lecture de la réponse). Sans code PIN, rien ne distinguait ces requêtes de celles de l'application.
+# Le navigateur joint toujours l'en-tête Origin à un POST/PUT/PATCH/DELETE : seuls la même adresse que
+# le serveur et les origines déjà admises par CORS passent. Les clients hors navigateur (scripts, tests,
+# appli Windows côté Rust) n'envoient pas d'Origin et ne sont pas concernés.
+from urllib.parse import urlsplit as _urlsplit
+
+_WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+_CORS_ORIGIN_RX = _re.compile(_CORS_ORIGIN_REGEX)
+
+
+def _hostname(value: str) -> str:
+    """Nom d'hôte sans port d'un en-tête Host ou X-Forwarded-Host (IPv6 entre crochets accepté)."""
+    value = (value or "").split(",")[0].strip().lower()
+    if value.startswith("[") and "]" in value:
+        return value[1:value.index("]")]
+    return value.split(":")[0]
+
+
+def _is_allowed_write_origin(origin: str, headers) -> bool:
+    if origin in _CORS_ORIGINS or _CORS_ORIGIN_RX.match(origin):
+        return True
+    origin_host = (_urlsplit(origin).hostname or "").lower()  # "null" (fichier local, iframe isolée) -> ""
+    if not origin_host:
+        return False
+    # Même site que le serveur. X-Forwarded-Host (proxy inverse) : une page d'un autre site ne peut pas
+    # poser cet en-tête sans déclencher un contrôle CORS préalable, qu'elle ne passerait pas.
+    if origin_host in (_hostname(headers.get("host", "")), _hostname(headers.get("x-forwarded-host", ""))):
+        return True
+    extra_hosts = {h.strip().lower() for h in env("ALLOWED_HOSTS", "").split(",") if h.strip()}
+    return origin_host in extra_hosts
+
+
+class CrossSiteWriteGuard:
+    """Refuse les écritures envoyées par une page d'un autre site (en-tête Origin étranger)."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method", "GET") not in _WRITE_METHODS:
+            await self.app(scope, receive, send)
+            return
+        headers = Headers(scope=scope)
+        origin = headers.get("origin")
+        if origin is None or _is_allowed_write_origin(origin.strip(), headers):
+            await self.app(scope, receive, send)
+            return
+        logger.warning(f"[Security] Écriture refusée : requête venue d'un autre site (Origin: '{origin}', chemin {scope.get('path')})")
+        response = PlainTextResponse("Cross-site request refused", status_code=403)
+        await response(scope, receive, send)
+
+
 # Protection PIN (SEC-08) : si le profil actif a un PIN, toute donnée exige une session déverrouillée.
 # Déclaré avant CORS pour que les réponses 401 portent les en-têtes CORS (app mobile).
 import re as _re
@@ -452,6 +505,7 @@ app.add_middleware(
 )
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(DNSRebindingMiddleware)
+app.add_middleware(CrossSiteWriteGuard)
 
 # Accès depuis le téléphone (appli Windows) : sans effet tant que le moteur n'écoute que sur 127.0.0.1.
 from app.routers.phone_access import PhoneAccessGuard
@@ -512,6 +566,19 @@ from app.database import get_current_uploads_dir
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 
+# Pièces jointes : seuls les images et le PDF s'affichent dans l'application. Les autres fichiers (HTML, SVG...)
+# sont téléchargés et isolés : un fichier piégé, importé avec un relevé, ne peut pas exécuter de script ici.
+_INLINE_UPLOAD_TYPES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif"}
+
+
+def _upload_response(path: str) -> FileResponse:
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if os.path.splitext(path)[1].lower() in _INLINE_UPLOAD_TYPES:
+        return FileResponse(path, headers=headers)
+    headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    return FileResponse(path, headers=headers, filename=os.path.basename(path))
+
+
 @app.get("/uploads/{file_path:path}")
 async def serve_upload(file_path: str):
     uploads_dir = get_current_uploads_dir()
@@ -530,9 +597,9 @@ async def serve_upload(file_path: str):
         if not (resolved_fallback_path == resolved_fallback or resolved_fallback_path.startswith(resolved_fallback + os.sep)):
             raise HTTPException(status_code=400, detail="Chemin d'accès invalide.")
         if os.path.isfile(fallback_path):
-            return FileResponse(fallback_path)
+            return _upload_response(fallback_path)
         raise HTTPException(status_code=404, detail="Fichier introuvable.")
-    return FileResponse(full_path)
+    return _upload_response(full_path)
 
 @app.get("/data/uploads/{file_path:path}")
 async def serve_upload_compat(file_path: str):

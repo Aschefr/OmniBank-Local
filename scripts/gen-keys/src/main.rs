@@ -1,18 +1,33 @@
-use minisign::{KeyPair as KP, SecretKeyBox};
-use std::{env, fs, io::Read, time::{SystemTime, UNIX_EPOCH}};
+use minisign::{KeyPair as KP, PublicKeyBox, SecretKeyBox, SignatureBox};
+use std::{env, fs, path::Path, time::{SystemTime, UNIX_EPOCH}};
+
+/// Mot de passe de la clé : jamais en argument (il finirait dans l'historique du terminal).
+/// Absent = chaîne vide, ce qui ne sert plus qu'à l'ancienne clé (2026-05), exposée dans l'historique git.
+const PASSWORD_ENV: &str = "SESTERIX_UPDATER_KEY_PASSWORD";
+
+fn key_password() -> String {
+    env::var(PASSWORD_ENV).unwrap_or_default()
+}
 
 fn main() {
     let args: Vec<String> = env::args().collect();
     
     if args.len() < 2 {
         println!("Usage:");
-        println!("  gen-tauri-keys generate           - Generate new keypair");
-        println!("  gen-tauri-keys sign <file> <sk>    - Sign file with raw secret key file");
+        println!("  gen-tauri-keys generate <out_dir>               - New keypair, password from {}", PASSWORD_ENV);
+        println!("  gen-tauri-keys sign <file> <sk>                 - Sign file (password from {}, empty if unset)", PASSWORD_ENV);
+        println!("  gen-tauri-keys verify <file> <sig> <pubkey_box> - Check a signature against a public key file");
         return;
     }
     
     match args[1].as_str() {
-        "generate" => generate_keys(),
+        "generate" => {
+            if args.len() < 3 {
+                println!("Usage: gen-tauri-keys generate <out_dir>  (outside any git repository)");
+                return;
+            }
+            generate_keys(&args[2]);
+        }
         "sign" => {
             if args.len() < 4 {
                 println!("Usage: gen-tauri-keys sign <file_to_sign> <secret_key_file>");
@@ -20,31 +35,45 @@ fn main() {
             }
             sign_file(&args[2], &args[3]);
         }
+        "verify" => {
+            if args.len() < 5 {
+                println!("Usage: gen-tauri-keys verify <file> <sig_file> <pubkey_box_file>");
+                return;
+            }
+            verify_file(&args[2], &args[3], &args[4]);
+        }
         _ => println!("Unknown command: {}", args[1]),
     }
 }
 
-fn generate_keys() {
-    let kp = KP::generate_encrypted_keypair(Some("".to_string())).unwrap();
-    
+fn generate_keys(out_dir: &str) {
+    let password = key_password();
+    if password.chars().count() < 20 {
+        eprintln!("ERROR: set {} to a password of at least 20 characters.", PASSWORD_ENV);
+        std::process::exit(1);
+    }
+    let dir = Path::new(out_dir);
+    let sk_path = dir.join("updater.key");
+    if sk_path.exists() {
+        eprintln!("ERROR: {} already exists, refusing to overwrite it.", sk_path.display());
+        std::process::exit(1);
+    }
+    fs::create_dir_all(dir).unwrap();
+    let kp = KP::generate_encrypted_keypair(Some(password)).unwrap();
+
     let sk_box_str = kp.sk.to_box(None).unwrap().to_string();
     let pk_box_str = kp.pk.to_box().unwrap().to_string();
-    
-    // Save raw minisign format
-    fs::write("tauri-private-key", &sk_box_str).unwrap();
-    fs::write("tauri-public-key", &pk_box_str).unwrap();
-    
-    // Tauri CLI expects base64(entire_key_file) - save that too
-    let encoded_sk = b64_encode(sk_box_str.as_bytes());
     let encoded_pk = b64_encode(pk_box_str.as_bytes());
-    fs::write("tauri-private-key.b64", &encoded_sk).unwrap();
-    
+
+    fs::write(&sk_path, &sk_box_str).unwrap();
+    fs::write(dir.join("updater.pub"), &pk_box_str).unwrap();
+    fs::write(dir.join("updater.pub.b64"), &encoded_pk).unwrap();
+
     let pk_line = pk_box_str.lines().nth(1).unwrap_or("");
-    
-    println!("=== Keys generated ===");
-    println!("Raw private key:   tauri-private-key");
-    println!("B64 private key:   tauri-private-key.b64  (for TAURI_SIGNING_PRIVATE_KEY env var)");
-    println!("Raw public key:    tauri-public-key");
+
+    println!("=== Keys generated in {} ===", dir.display());
+    println!("Private key (encrypted): updater.key");
+    println!("Public key:              updater.pub, updater.pub.b64");
     println!();
     println!("=== For tauri.conf.json updater.pubkey ===");
     println!("{}", encoded_pk);
@@ -56,7 +85,7 @@ fn generate_keys() {
 fn sign_file(file_path: &str, sk_path: &str) {
     let sk_str = fs::read_to_string(sk_path).expect("Cannot read secret key file");
     let sk_box = SecretKeyBox::from_string(&sk_str).expect("Invalid secret key format");
-    let sk = sk_box.into_secret_key(Some("".to_string())).expect("Cannot decrypt secret key");
+    let sk = sk_box.into_secret_key(Some(key_password())).expect("Cannot decrypt secret key (wrong password?)");
     
     let data_reader = fs::File::open(file_path).expect("Cannot open file");
     let buf_reader = std::io::BufReader::new(data_reader);
@@ -95,6 +124,22 @@ fn sign_file(file_path: &str, sk_path: &str) {
     let encoded_sig = b64_encode(sig_str.as_bytes());
     println!("=== Base64 signature (as Tauri CLI displays) ===");
     println!("{}", encoded_sig);
+}
+
+fn verify_file(file_path: &str, sig_path: &str, pk_path: &str) {
+    let pk_box = PublicKeyBox::from_string(&fs::read_to_string(pk_path).expect("Cannot read public key file"))
+        .expect("Invalid public key format");
+    let pk = pk_box.into_public_key().expect("Invalid public key");
+    let sig_box = SignatureBox::from_string(&fs::read_to_string(sig_path).expect("Cannot read signature file"))
+        .expect("Invalid signature format");
+    let data = fs::File::open(file_path).expect("Cannot open file");
+    match minisign::verify(&pk, &sig_box, std::io::BufReader::new(data), true, false, false) {
+        Ok(()) => println!("=== Signature OK ==="),
+        Err(e) => {
+            eprintln!("ERROR: signature does not match this public key: {}", e);
+            std::process::exit(1);
+        }
+    }
 }
 
 fn b64_encode(data: &[u8]) -> String {

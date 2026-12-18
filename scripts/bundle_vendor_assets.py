@@ -113,7 +113,7 @@ def bundle_marked():
 def bundle_dompurify():
     print("\n--- 4. Téléchargement de DOMPurify ---")
     dest = os.path.join(VENDOR_DIR, "dompurify", "purify.min.js")
-    download_file("https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js", dest)
+    download_file("https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js", dest)
 
 
 def bundle_katex():

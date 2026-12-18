@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Security (Windows app): updates are now signed with a new key, protected by a password. The next update is still accepted by every installed copy; please install it when offered, because a copy that skips it will have to download the following version by hand from the GitHub releases
+- Security: another website open in the same browser can no longer make Sesterix act on its own (for example restore a backup or reset the bank vault on a profile without a PIN)
+- Security: attachments other than images and PDF files are now downloaded instead of opened inside Sesterix, so a booby-trapped file imported with a statement cannot run anything
+- CSV export: a label starting with =, +, - or @ no longer becomes a live formula in Excel or LibreOffice; re-importing the export gives the same labels back
+- Security: the component that cleans the assistant's answers is updated, and the Windows app gets the latest fixes of its secure-connection components
+
 ## [1.20.1] - 2026-12-18
 
 - Cockpit and Budgets: tapping the pill that shows how much an amount changed now tells when the amount really moved (the statement fetched in the background, the operation saved, the Auto-Pilot adjustment), instead of the moment it was first seen on screen

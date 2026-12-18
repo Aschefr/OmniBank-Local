@@ -1,0 +1,86 @@
+name: Security
+
+# Automatic security checks. Each job fails only on a real, fixable problem:
+# - known vulnerabilities in Python, npm (shipped code only) and Rust dependencies;
+# - risky code patterns in the backend (Bandit, medium+ severity, high confidence);
+# - secrets committed to git (gitleaks, known test fixtures listed in .gitleaksignore);
+# - weekly: fixable HIGH/CRITICAL vulnerabilities in the published Docker image (Trivy).
+# See docs/security-review-2026-12.md for the triage behind these thresholds.
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"   # every Monday, catches new advisories on unchanged code
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python dependencies and code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit bandit
+      - name: Known vulnerabilities (pip-audit)
+        run: pip-audit -r requirements.txt
+      - name: Risky code patterns (Bandit)
+        # B324 (md5/sha1) is skipped: the three uses are a cache key, an asset hash and the
+        # OpenPGP v4 fingerprint, none of them protects a secret.
+        run: bandit -r app -q --severity-level medium --confidence-level high --skip B324
+
+  npm:
+    name: npm dependencies (shipped code)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # Dev-only tools (Capacitor CLI, build tooling) are reported by Dependabot, not blocking here.
+      - run: npm audit --omit=dev --audit-level=high
+
+  rust:
+    name: Rust dependencies (Windows app)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      # Ignored until Tauri moves to 2.13+ (tauri-plugin-updater 2.14 pulls zip 9, tauri-utils a newer url):
+      # - zip 4.x: only used to unpack .zip update bundles; the Windows updater downloads an .msi.
+      # - url: stack overflow on nested blob: URLs, never parsed from outside input here.
+      - run: >
+          cargo audit --file src-tauri/Cargo.lock
+          --ignore RUSTSEC-2026-0367 --ignore RUSTSEC-2026-0368 --ignore RUSTSEC-2026-0369
+          --ignore RUSTSEC-2026-0429 --ignore RUSTSEC-2026-0545 --ignore RUSTSEC-2026-0548
+          --ignore RUSTSEC-2026-0592
+
+  secrets:
+    name: Secrets in git history
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" --entrypoint sh zricethezav/gitleaks:latest -c \
+            "git config --global --add safe.directory /repo && gitleaks git /repo --redact --no-banner --gitleaks-ignore-path /repo/.gitleaksignore"
+
+  docker-image:
+    name: Published Docker image
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trivy (fixable HIGH/CRITICAL only)
+        run: |
+          docker run --rm aquasec/trivy:latest image --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 aschefr/sesterix:latest

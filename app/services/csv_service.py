@@ -1,6 +1,7 @@
 from datetime import datetime
 from sqlalchemy.orm import Session
 from app.models import Account, Transaction
+from app.utils.csv_formula import restore_formula_text
 
 def detect_encoding(file_path: str) -> str:
     import chardet
@@ -54,7 +55,7 @@ def import_csv(db: Session, file_path: str, mode: str = "fusion"):
 
     encoding = detect_encoding(file_path)
     # The file might have inconsistent delimiters or extra columns
-    df = pd.read_csv(file_path, sep=";", encoding=encoding, keep_default_na=False)
+    df = pd.read_csv(file_path, sep=";", encoding=encoding, keep_default_na=False).map(restore_formula_text)
     
     # Get accounts map
     accounts = {a.name: a for a in db.query(Account).all()}

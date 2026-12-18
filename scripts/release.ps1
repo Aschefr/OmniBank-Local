@@ -41,24 +41,49 @@ foreach ($tool in @("cargo", "npx", "git", "gh")) {
     }
 }
 
-# Check signing key
-$PrivateKeyPath = Join-Path $ProjectRoot "src-tauri\.tauri-private-key"
+# Signing key (rotated 2026-12: the old one is exposed in the git history, see docs/security-review-2026-12.md).
+# An installed copy only accepts an update signed with the key whose public part was built into IT,
+# i.e. the one of the previous release. The key is therefore chosen from the previous tag:
+#   previous release already carries the new public key -> sign with the new key (password in .secrets)
+#   otherwise -> transition release: sign with the old key; this release ships the new public key
+$UpdaterKeyDir = Join-Path (Split-Path -Parent $ProjectRoot) ".secrets\sesterix-updater"
+$PrevTag = git describe --tags --abbrev=0 --match "v*" 2>$null
+if (-not $PrevTag) {
+    Write-Host "ERROR: no previous release tag (v*) reachable from HEAD" -ForegroundColor Red
+    exit 1
+}
+$TrustedPubB64 = ((git show "${PrevTag}:src-tauri/tauri.conf.json") -join "`n" | ConvertFrom-Json).plugins.updater.pubkey
+if (-not $TrustedPubB64) {
+    Write-Host "ERROR: cannot read the updater public key of $PrevTag" -ForegroundColor Red
+    exit 1
+}
+$NewPubFile = Join-Path $UpdaterKeyDir "updater.pub.b64"
+$NewPubB64 = if (Test-Path $NewPubFile) { (Get-Content $NewPubFile -Raw).Trim() } else { "" }
+if ($NewPubB64 -and $TrustedPubB64 -eq $NewPubB64) {
+    $PrivateKeyPath = Join-Path $UpdaterKeyDir "updater.key"
+    $KeyPassword = (Get-Content (Join-Path $UpdaterKeyDir "password.txt") -Raw).Trim()
+    Write-Host "  Signing key: updater key in .secrets\sesterix-updater" -ForegroundColor Green
+} else {
+    $PrivateKeyPath = Join-Path $ProjectRoot "src-tauri\.tauri-private-key"
+    $KeyPassword = ""
+    Write-Host "  Signing key: OLD key (transition release, $PrevTag and earlier still trust it)" -ForegroundColor Yellow
+}
 if (-not (Test-Path $PrivateKeyPath)) {
     Write-Host "ERROR: Private key not found at $PrivateKeyPath" -ForegroundColor Red
     exit 1
 }
+# Public key of the previous release, to check the signature before publishing
+$TrustedPubFile = Join-Path $env:TEMP "sesterix-trusted-updater.pub"
+[System.IO.File]::WriteAllText($TrustedPubFile, [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($TrustedPubB64)))
 
-# Check gen-tauri-keys tool
+# Build gen-tauri-keys every time (incremental): an older build has no "verify" command
 $SignerExe = Join-Path $ProjectRoot "scripts\gen-keys\target\release\gen-tauri-keys.exe"
+Push-Location (Join-Path $ProjectRoot "scripts\gen-keys")
+cargo build --release 2>&1 | Out-Null
+Pop-Location
 if (-not (Test-Path $SignerExe)) {
-    Write-Host "Signer tool not found. Building..." -ForegroundColor Yellow
-    Push-Location (Join-Path $ProjectRoot "scripts\gen-keys")
-    cargo build --release 2>&1 | Out-Null
-    Pop-Location
-    if (-not (Test-Path $SignerExe)) {
-        Write-Host "ERROR: Failed to build signer tool" -ForegroundColor Red
-        exit 1
-    }
+    Write-Host "ERROR: Failed to build signer tool" -ForegroundColor Red
+    exit 1
 }
 
 # Depot GitHub renomme en Aschefr/Sesterix : latest.json et la release pointent vers le nouveau nom.
@@ -181,8 +206,18 @@ Write-Host "  MSI package verified and certified healthy." -ForegroundColor Gree
 
 # --- Step 4: Sign MSI ---
 Write-Host "`n[4/8] Signing MSI with gen-tauri-keys..." -ForegroundColor Yellow
+$env:SESTERIX_UPDATER_KEY_PASSWORD = $KeyPassword
 $signOutput = & $SignerExe sign $msiPath $PrivateKeyPath 2>&1
+Remove-Item Env:SESTERIX_UPDATER_KEY_PASSWORD -ErrorAction SilentlyContinue
 Write-Host $signOutput
+
+# Installed copies must accept this update: check the signature with the public key of $PrevTag
+$verifyOutput = & $SignerExe verify $msiPath "$msiPath.sig" $TrustedPubFile 2>&1
+if ($LASTEXITCODE -ne 0 -or -not ($verifyOutput -match "Signature OK")) {
+    Write-Host "ERROR: installed copies of $PrevTag would refuse this update: $verifyOutput" -ForegroundColor Red
+    exit 1
+}
+Write-Host "  Signature accepted by the public key of $PrevTag" -ForegroundColor Green
 
 # Extract base64 signature
 $sigB64 = ($signOutput | Select-String "=== Base64 signature" -Context 0,1).Context.PostContext[0].Trim()
