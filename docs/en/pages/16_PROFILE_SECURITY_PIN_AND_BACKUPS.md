@@ -40,7 +40,7 @@ On Docker (Unraid, NAS…), Sesterix has no account and no password by default.
 - **Without a PIN, everything is open**: any device that reaches port `8434` can read and change a profile that has no PIN. Put a PIN on each profile as soon as other people or devices share the network.
 - **`SESTERIX_PASSWORD`** adds a password the browser asks for before showing the app. On an `http://` address, this password travels in clear over the network: it does not replace the PIN.
 - **From outside your home**: never forward port `8434` on your router. Use an encrypted (`https://`) access: a VPN (Tailscale, WireGuard…) or a reverse proxy with a certificate (Nginx Proxy Manager, Caddy, Traefik…), **and** keep a PIN on each profile. Add the domain name you use to `SESTERIX_ALLOWED_HOSTS`, otherwise Sesterix refuses the request.
-- **Engine account**: the engine does not run as root but as the `sesterix` account (ids `1000:1000`). At start-up, the data folder is handed over to it automatically, including one from a previous version. `PUID` and `PGID` choose other ids (for example `99` and `100` on Unraid).
+- **Engine account**: the engine does not run as root but as the `sesterix` account (ids `1000:1000`). At start-up, the data folder is handed over to it automatically, including one from a previous version. `PUID` and `PGID` choose other ids (for example `99` and `100` on Unraid). If the folder cannot be handed over (an NFS or SMB share that refuses ownership changes), the engine starts as root as before and says so in the container logs.
 
 ---
 

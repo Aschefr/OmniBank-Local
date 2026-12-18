@@ -40,7 +40,7 @@ Sur Docker (Unraid, NAS…), Sesterix n'a ni compte ni mot de passe par défaut.
 - **Sans PIN, tout est ouvert** : n'importe quel appareil qui atteint le port `8434` peut lire et modifier un profil sans PIN. Mettez un PIN sur chaque profil dès que d'autres personnes ou appareils partagent le réseau.
 - **`SESTERIX_PASSWORD`** ajoute un mot de passe demandé par le navigateur avant d'afficher l'appli. Sur une adresse en `http://`, ce mot de passe circule en clair sur le réseau : il ne remplace pas le PIN.
 - **Depuis l'extérieur de la maison** : ne redirigez jamais le port `8434` sur votre box. Passez par un accès chiffré (`https://`) : un VPN (Tailscale, WireGuard…) ou un reverse proxy avec certificat (Nginx Proxy Manager, Caddy, Traefik…), **et** gardez un PIN sur chaque profil. Ajoutez le nom de domaine utilisé à `SESTERIX_ALLOWED_HOSTS`, sinon Sesterix refuse la requête.
-- **Compte du moteur** : le moteur ne tourne pas en root mais sous le compte `sesterix` (identifiants `1000:1000`). Au démarrage, le dossier de données lui est attribué automatiquement, y compris celui d'une version précédente. `PUID` et `PGID` permettent d'en choisir d'autres (par exemple `99` et `100` sur Unraid).
+- **Compte du moteur** : le moteur ne tourne pas en root mais sous le compte `sesterix` (identifiants `1000:1000`). Au démarrage, le dossier de données lui est attribué automatiquement, y compris celui d'une version précédente. `PUID` et `PGID` permettent d'en choisir d'autres (par exemple `99` et `100` sur Unraid). Si le dossier ne peut pas lui être confié (partage réseau NFS ou SMB qui refuse le changement de propriétaire), le moteur démarre en root comme avant et le signale dans les journaux du conteneur.
 
 ---
 
