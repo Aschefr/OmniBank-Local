@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHl6TmF1VEUybjhPSDErdnRyRlg2WUtxRGxSdlhqdnZRYVlMMzdTME9zUHI3Z2VzZHJmbDdkRm81MXJlMzdYcXk3K3dhMWZ5OERscnR5MjF3SGo5WXdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTM2Nzg1CWZpbGU6U2VzdGVyaXhfMS4yMC4wX3g2NF9mci1GUi5tc2kKRmlDT1kwVEwrMFVYcTlwYkJUN25tQk9DY1pXcUEyTStsZVRtRExsTWc5cnV4UmdvTnA5WkNIaTdmci82bXgveEZtdXJobndCeXlHSTgvTThra25qREE9PQo=",
-                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.20.0/Sesterix_1.20.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHlXR1ZTcjEyQzAwZ0ZoWHpjSjVBd1g1UVVZR2xnRkxXRWtQTyt1Nnk4UEFGMnBJY1dOWnBUbFpOOTJWWW5KazNGZnpYODMwbFNkN2VwcW5ucmdCRWdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTc5NTY2CWZpbGU6U2VzdGVyaXhfMS4yMC4xX3g2NF9mci1GUi5tc2kKbTV4R3FyaDdLczdSNjRXQTlsTFErTWlXTC8zVWpLR1VFTnBuOUJFYXErTkhtU2FzTjBGZ3NQT1dUQVhReVBDaktDRzF2ck91ejg1UzZXM2M1aUJtQ3c9PQo=",
+                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.20.1/Sesterix_1.20.1_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-17T19:46:25Z",
-    "version":  "1.20.0",
-    "notes":  "Mise a jour v1.20.0"
+    "pub_date":  "2026-12-18T07:39:27Z",
+    "version":  "1.20.1",
+    "notes":  "Heure reelle de la pastille et correctifs telephone"
 }
