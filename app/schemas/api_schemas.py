@@ -462,6 +462,7 @@ class AutopilotStatusOut(BaseModel):
     last_bank_sync_at: Optional[str] = None
     labels_refined_at: Optional[str] = None
     background_changed_at: Optional[str] = None
+    data_changed_at: Optional[str] = None
     last_execution_at: Optional[str] = None
     next_execution_at: Optional[str] = None
     next_execution_type: Optional[str] = None

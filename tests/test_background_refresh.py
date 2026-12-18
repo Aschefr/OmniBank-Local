@@ -83,3 +83,25 @@ def test_auto_creation_of_a_pending_proposal_moves_the_marker(db):
     assert db.query(Budget).count() == 1
     assert _marker(db) != first
     assert bs.run_background_analysis(db) is False
+
+
+def test_data_change_dates_the_seen_figure_badge(db):
+    """La pastille « dernier chiffre vu » date l'écart par la dernière écriture du serveur (ici un relevé
+    bancaire à 20:31), et non par le moment où l'utilisateur l'a vu."""
+    from datetime import datetime
+    from app.models import ActionHistory
+
+    out = AutopilotStatusOut(**get_autopilot_status(db, profile_id="default")).model_dump()
+    assert out["data_changed_at"] is None
+
+    db.add(ActionHistory(timestamp=datetime(2026, 12, 17, 18, 0), entity_type="transaction", entity_id=1, action_type="CREATE"))
+    db.add(ActionHistory(timestamp=datetime(2026, 12, 17, 20, 31), entity_type="transaction", entity_id=2, action_type="CREATE"))
+    db.commit()
+    out = AutopilotStatusOut(**get_autopilot_status(db, profile_id="default")).model_dump()
+    assert out["data_changed_at"] == "2026-12-17T20:31:00+00:00"
+
+    # L'analyse de fond des enveloppes compte aussi quand elle est plus récente
+    db.add(GlobalConfig(key=bs.BACKGROUND_CHANGED_AT_KEY, value="2026-12-17T21:05:00+00:00"))
+    db.commit()
+    out = AutopilotStatusOut(**get_autopilot_status(db, profile_id="default")).model_dump()
+    assert out["data_changed_at"] == "2026-12-17T21:05:00+00:00"

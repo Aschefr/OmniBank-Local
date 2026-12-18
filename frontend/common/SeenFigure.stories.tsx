@@ -1,7 +1,7 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {useRef,useState} from 'react';
 import {expect,waitFor} from 'storybook/test';
-import {SeenBadge,useSeenFigure,whenText} from './seenFigure';
+import {SeenBadge,changeMoment,useSeenFigure,whenText} from './seenFigure';
 
 const money=(amount:number)=>amount.toFixed(2)+' €';
 function Figure({id,start}:{id:string;start:number}) {
@@ -16,7 +16,7 @@ function Figure({id,start}:{id:string;start:number}) {
     </div>;
 }
 // Mémoire du profil en mémoire vive : chaque histoire part d'un état connu
-type Entry=[number,number,number?,number?,number?];
+type Entry=[number,number,number?,number?,number?,number?];
 function memory(seen:Record<string,Entry>) {
     const store=new Map<string,string>([['seen_figures',JSON.stringify(seen)]]);
     const previous=window.ProfileStorage;
@@ -24,6 +24,7 @@ function memory(seen:Record<string,Entry>) {
     return {read:()=>JSON.parse(store.get('seen_figures') || '{}') as Record<string,Entry>,restore:()=>{window.ProfileStorage=previous;}};
 }
 let mem:ReturnType<typeof memory>;
+let changed=0;
 
 export default {title:'Commun/Dernier chiffre vu',component:Figure} satisfies Meta<typeof Figure>;
 
@@ -144,5 +145,44 @@ export const WhenWording:StoryObj<typeof Figure> = {
         await expect(whenText(new Date(2026,11,16,7,5).getTime(),now)).toMatch(/^aujourd'hui à 07:05$/);
         await expect(whenText(new Date(2026,11,15,21,14).getTime(),now)).toMatch(/^hier à 21:14$/);
         await expect(whenText(new Date(2026,11,12,21,14).getTime(),now)).toMatch(/^le 12 déc\.? à 21:14$/);
+    }
+};
+
+export const DatedWhenTheDataChanged:StoryObj<typeof Figure> = {
+    args:{id:'cockpit:rav:all:2026-12-01',start:1268.15},
+    // Vu il y a 3 h ; le relevé bancaire a fait bouger le montant il y a 90 min ; l'écart n'apparaît que maintenant
+    beforeEach:()=>{
+        mem=memory({'cockpit:rav:all:2026-12-01':[1312.40,Date.now()-3*3600000]});
+        changed=Date.now()-90*60000;
+        const original=window.fetch;
+        window.fetch=async(input,init)=>String(input).includes('/api/autopilot/status')
+            ? new Response(JSON.stringify({data_changed_at:new Date(changed).toISOString()}),{headers:{'Content-Type':'application/json'}})
+            : original(input,init);
+        return ()=>{window.fetch=original; mem.restore();};
+    },
+    play:async({canvasElement})=>{
+        await waitFor(()=>expect(mem.read()['cockpit:rav:all:2026-12-01'][4]).toBe(changed),{timeout:3000});
+        const badge=canvasElement.querySelector<HTMLElement>('.sx-seen-badge')!;
+        await waitFor(()=>expect(badge.getAttribute('aria-label')).toBe('Ce montant a évolué de −44.25 € '+whenText(changed)));
+        // La pastille vit 24 h à partir du moment où l'écart a été montré, pas du changement
+        await expect(mem.read()['cockpit:rav:all:2026-12-01'][5]).toBeGreaterThan(changed);
+    }
+};
+
+export const ChangeMomentRules:StoryObj<typeof Figure> = {
+    args:{id:'x',start:1},
+    beforeEach:()=>{mem=memory({}); return mem.restore;},
+    play:async()=>{
+        const seen=new Date(2026,11,17,18,5).getTime(), now=new Date(2026,11,17,22,12).getTime();
+        const sync=new Date(2026,11,17,20,31).getTime();
+        // Écriture du serveur après le dernier regard : c'est elle
+        await expect(changeMoment(seen,now,sync)).toBe(sync);
+        // Écriture antérieure au dernier regard (déjà vue) : rien de mieux que le moment où l'écart apparaît
+        await expect(changeMoment(seen,now,new Date(2026,11,17,17,0).getTime())).toBe(now);
+        // Horloge du serveur en avance : jamais dans le futur
+        await expect(changeMoment(seen,now,now+60000)).toBe(now);
+        // Rien côté serveur, mais minuit est passé depuis le dernier regard : le changement du jour
+        const nextMorning=new Date(2026,11,18,7,40).getTime();
+        await expect(changeMoment(seen,nextMorning,null)).toBe(new Date(2026,11,18,0,0).getTime());
     }
 };

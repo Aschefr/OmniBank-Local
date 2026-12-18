@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.models import (
+    ActionHistory,
     GlobalConfig,
     Transaction,
     AutopilotDecisionLog,
@@ -1389,6 +1390,25 @@ def demote_lone_fixed_entries(db: Session, batch_id: str) -> int:
     return demoted
 
 
+def _last_data_change(db: Session, background_changed_at: Optional[str]) -> Optional[str]:
+    """Moment de la dernière écriture qui peut faire bouger un montant affiché : une action de
+    l'historique (saisie, relevé bancaire, rapprochement de l'auto-pilote…) ou l'analyse de fond des
+    enveloppes. La pastille « dernier chiffre vu » date ainsi le changement, et non le moment où
+    l'utilisateur l'a vu. Le plus grand id suffit : l'historique ne fait que s'allonger."""
+    moments = []
+    last_action = db.query(ActionHistory.timestamp).order_by(ActionHistory.id.desc()).first()
+    if last_action and last_action[0]:
+        at = last_action[0]
+        moments.append(at if at.tzinfo else at.replace(tzinfo=timezone.utc))
+    if background_changed_at:
+        try:
+            at = datetime.fromisoformat(background_changed_at)
+            moments.append(at if at.tzinfo else at.replace(tzinfo=timezone.utc))
+        except ValueError:
+            pass
+    return max(moments).isoformat() if moments else None
+
+
 def get_autopilot_status(db: Session, profile_id: Optional[str] = None) -> Dict[str, Any]:
     """Retourne l'état complet du mode Auto-Pilote, de ses sous-options, du seuil, et des timings d'exécution."""
     from app.services.bank_sync_scheduler import is_background_sync_running
@@ -1464,6 +1484,7 @@ def get_autopilot_status(db: Session, profile_id: Optional[str] = None) -> Dict[
     last_bank_sync_str = max(bank_sync_timestamps).isoformat() if bank_sync_timestamps else None
     labels_refined = db.query(GlobalConfig).filter(GlobalConfig.key == "bank_labels_refined_at").first()
     background_changed = db.query(GlobalConfig).filter(GlobalConfig.key == "background_changed_at").first()
+    data_changed_at = _last_data_change(db, background_changed.value if background_changed else None)
 
     exec_timestamps = list(bank_sync_timestamps)
     if latest_decision and latest_decision.created_at:
@@ -1549,6 +1570,7 @@ def get_autopilot_status(db: Session, profile_id: Optional[str] = None) -> Dict[
         "last_bank_sync_at": last_bank_sync_str,
         "labels_refined_at": labels_refined.value if labels_refined else None,
         "background_changed_at": background_changed.value if background_changed else None,
+        "data_changed_at": data_changed_at,
         "last_execution_at": last_execution_str,
         "next_execution_at": next_execution_at,
         "next_execution_type": next_execution_type,

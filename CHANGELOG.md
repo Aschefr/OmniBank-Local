@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Cockpit and Budgets: tapping the pill that shows how much an amount changed now tells when the amount really moved (the statement fetched in the background, the operation saved, the Auto-Pilot adjustment), instead of the moment it was first seen on screen
+- Phone: in organisation mode, the Cockpit's « Reserve (Runway) » title no longer slides under its gauge and the « Books up to date » badge stays inside its tile. On narrow phones, « + Account » stays on screen on the Accounts page, the auto-statement interval stays readable, tile amounts fit their card, the theme choice no longer overlaps « Same as device », and the Auto-Pilot button shows its state in full
+
 ## [1.20.0] - 2026-12-17
 
 - Windows app: new « Phone access » setting (off by default) to open Sesterix in the phone's browser on the home Wi-Fi, while the PC is on. Each phone is paired once by scanning a QR code or typing a 6-digit code shown on the PC, and can be removed from the list at any time. Only paired phones on the home network get in; the settings stay on the PC. The installer adds a Windows firewall rule limited to private networks and the local network. Sesterix opens to the phone only while the PC's network is set to « Private » in Windows, and closes again as soon as it is not (a café or hotel Wi-Fi stays shut); turning the setting on or off applies at once, without restarting. If a Windows firewall rule blocks the phone (for example after « Cancel » in Windows' own firewall window), the card says so and offers « Repair ».

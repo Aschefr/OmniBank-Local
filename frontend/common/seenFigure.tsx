@@ -1,27 +1,29 @@
 import {useEffect, useId, useLayoutEffect, useRef, useState, type RefObject} from 'react';
 import {createPortal} from 'react-dom';
+import {api} from './api';
 
 /*
  * « Dernier chiffre vu » : pour chaque montant suivi, l'appareil retient la dernière valeur réellement affichée
  * à l'écran (page visible, montant dans la fenêtre, rien par-dessus). Quand le montant a changé depuis, à l'écran
  * ou pendant que l'appli était fermée, il glisse de l'ancienne valeur vers la nouvelle, un court instant après
  * être apparu, surligné de la couleur d'accent. Une pastille montre ensuite l'écart pendant 24 h, ou jusqu'au
- * changement suivant ; un appui dessus dit quand le montant a bougé.
+ * changement suivant ; un appui dessus dit quand le montant a bougé : l'heure du changement des données (relevé,
+ * saisie, rapprochement), donnée par le serveur, et non celle où l'écart a été vu.
  * L'identifiant d'un montant porte sa période : un nouveau cycle repart sans écart.
  */
 const STORE = 'seen_figures', MAX_ENTRIES = 300, MIN_GAP = 1, DURATION = 1100, DELAY = 450, GLOW = 1600;
 /** Durée de vie de la pastille, et fenêtre où des changements rapprochés (une synchro en plusieurs temps) s'additionnent */
 const BADGE_LIFE = 24 * 3600000, MERGE = 10000;
-/** Dernière valeur vue et son moment ; puis le dernier changement montré : de, vers, quand */
-type Entry = [value: number, seenAt: number, from?: number, to?: number, changedAt?: number];
-interface Change { id: string; from: number; to: number; at: number }
+/** Dernière valeur vue et son moment ; puis le dernier changement montré : de, vers, quand il a eu lieu, quand il a été montré */
+type Entry = [value: number, seenAt: number, from?: number, to?: number, changedAt?: number, shownAt?: number];
+interface Change { id: string; from: number; to: number; at: number; shown: number }
 
 function load(): Record<string, Entry> {
     try { return JSON.parse(window.ProfileStorage?.get(STORE) || '{}') || {}; } catch { return {}; }
 }
-function remember(id: string, value: number, change?: [from: number, to: number, at: number]) {
+function remember(id: string, value: number, change?: [from: number, to: number, at: number, shown: number]) {
     const store = load(), old = store[id];
-    store[id] = change ? [value, Date.now(), ...change] : old && old.length > 2 ? [value, Date.now(), old[2], old[3], old[4]] : [value, Date.now()];
+    store[id] = change ? [value, Date.now(), ...change] : old && old.length > 2 ? [value, Date.now(), ...old.slice(2)] as Entry : [value, Date.now()];
     const ids = Object.keys(store);
     if (ids.length > MAX_ENTRIES) ids.sort((a, b) => store[a][1] - store[b][1]).slice(0, ids.length - MAX_ENTRIES).forEach(key => delete store[key]);
     try { window.ProfileStorage?.set(STORE, JSON.stringify(store)); } catch { /* stockage plein : pas d'écart la prochaine fois */ }
@@ -29,7 +31,35 @@ function remember(id: string, value: number, change?: [from: number, to: number,
 function changeOf(id: string | null): Change | null {
     const entry = id === null ? undefined : load()[id];
     if (!entry || entry[2] === undefined || entry[3] === undefined || entry[4] === undefined) return null;
-    return {id: id!, from: entry[2], to: entry[3], at: entry[4]};
+    return {id: id!, from: entry[2], to: entry[3], at: entry[4], shown: entry[5] ?? entry[4]};
+}
+/** Corrige l'heure d'un changement déjà enregistré, s'il est toujours le dernier montré */
+function redate(id: string, shown: number, at: number) {
+    const store = load(), entry = store[id];
+    if (!entry || entry[5] !== shown) return;
+    entry[4] = at;
+    try { window.ProfileStorage?.set(STORE, JSON.stringify(store)); } catch { /* l'heure provisoire reste */ }
+}
+
+let serverChange: Promise<number | null> | null = null;
+/** Dernière écriture côté serveur qui peut faire bouger un montant ; une seule question pour les montants qui bougent ensemble */
+function lastServerChange(): Promise<number | null> {
+    serverChange ??= api.get<{data_changed_at?: string | null}>('/api/autopilot/status', {silent: true})
+        .then(status => { const at = status?.data_changed_at ? Date.parse(status.data_changed_at) : NaN; return Number.isFinite(at) ? at : null; })
+        .catch(() => null)
+        .finally(() => { serverChange = null; });
+    return serverChange;
+}
+/**
+ * Quand le montant a vraiment bougé : il valait encore l'ancien chiffre à `seenAt`, le nouveau à `now`.
+ * Une écriture du serveur entre les deux le date ; sinon le passage à minuit (échéances du jour, nouveau jour
+ * du cycle) ; sinon `fallback`, le moment où il est apparu à l'écran.
+ */
+export function changeMoment(seenAt: number, now: number, serverAt: number | null, fallback = now) {
+    if (serverAt !== null && serverAt > seenAt) return Math.min(serverAt, now);
+    const midnight = new Date(now);
+    midnight.setHours(0, 0, 0, 0);
+    return midnight.getTime() > seenAt ? midnight.getTime() : fallback;
 }
 const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** Quelque chose recouvre le montant (fenêtre, écran de chargement) : on attendra qu'il soit dégagé */
@@ -53,7 +83,7 @@ export interface SeenFigure {
     shown: number | null;
     /** Écart montré par la pastille, null quand rien à signaler */
     delta: number | null;
-    /** Dernier changement : de, vers, et quand il a été montré */
+    /** Dernier changement : de, vers, et quand il a eu lieu */
     from: number | null; to: number | null; at: number | null;
 }
 
@@ -75,10 +105,20 @@ export function useSeenFigure(id: string | null, value: number | null, ref: RefO
             if (element && covered(element)) { state.timer = window.setTimeout(fire, 600); return; }
             const previous = load()[key];
             if (!previous || Math.abs(next - previous[0]) < MIN_GAP) return;
-            const now = Date.now();
-            const from = previous[2] !== undefined && previous[4] !== undefined && now - previous[4] < MERGE ? previous[2] : previous[0];
-            remember(key, next, [from, next, now]);
-            setChange(Math.abs(next - from) >= MIN_GAP ? {id: key, from, to: next, at: now} : null);
+            const now = Date.now(), lastShown = previous[5] ?? previous[4];
+            const merged = previous[2] !== undefined && previous[4] !== undefined && lastShown !== undefined && now - lastShown < MERGE;
+            const from = merged ? previous[2]! : previous[0];
+            // Heure provisoire, le temps que le serveur dise quand les données ont changé
+            const fallback = merged ? previous[4]! : now, at = changeMoment(previous[1], now, null, fallback);
+            remember(key, next, [from, next, at, now]);
+            const shown = Math.abs(next - from) >= MIN_GAP ? {id: key, from, to: next, at, shown: now} : null;
+            setChange(shown);
+            if (shown) void lastServerChange().then(serverAt => {
+                const real = changeMoment(previous[1], now, serverAt, at);
+                if (real === at) return;
+                redate(key, now, real);
+                setChange(current => current && current.id === key && current.shown === now ? {...current, at: real} : current);
+            });
             glow(element);
             clearTimeout(state.glowTimer);
             state.glowTimer = window.setTimeout(() => element?.classList.remove('sx-seen-moving'), GLOW);
@@ -137,7 +177,7 @@ export function useSeenFigure(id: string | null, value: number | null, ref: RefO
         };
     }, [ref, play]);
 
-    const current = change && change.id === id && Date.now() - change.at < BADGE_LIFE && Math.abs(change.to - change.from) >= MIN_GAP ? change : null;
+    const current = change && change.id === id && Date.now() - change.shown < BADGE_LIFE && Math.abs(change.to - change.from) >= MIN_GAP ? change : null;
     return {shown: value === null ? null : shown ?? value, delta: current ? current.to - current.from : null,
         from: current?.from ?? null, to: current?.to ?? null, at: current?.at ?? null};
 }
