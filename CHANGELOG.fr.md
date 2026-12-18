@@ -2,7 +2,7 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.21.1] - 2026-12-18
 
 - Accès depuis le téléphone (appli Windows) : la connexion depuis le téléphone n'est pas chiffrée, donc le coffre bancaire ne s'ouvre plus et les banques ne s'ajoutent plus depuis le téléphone. Un message l'explique avant toute saisie : cela se fait sur le PC. Une fois le coffre ouvert sur le PC, un téléphone associé peut lancer un relevé (« Synchroniser », « Relever en ligne » ou une demande à l'assistant) sans rien saisir. Un téléphone associé le reste maintenant 90 jours après sa dernière visite, renouvelés à chaque usage, au lieu de 400 jours ; les téléphones déjà associés le restent. Chaque téléphone de la liste reçoit « Associer à nouveau », qui annule son ancienne association et affiche un nouveau code
 - Docker : sur un téléphone qui joint le serveur en HTTP simple, un avertissement demande confirmation avant la saisie du mot de passe maître ou des identifiants bancaires (ils passeraient en clair, sauf à travers un VPN comme Tailscale) ; rien n'est refusé. Derrière un proxy HTTPS, l'image transmet maintenant à Sesterix le « https » qu'elle reçoit, et aucun avertissement ne s'affiche
