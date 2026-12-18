@@ -1,7 +1,21 @@
 version: 2
 
-# One grouped pull request per ecosystem and week, opened against dev.
-# Security fixes are opened as soon as an advisory is published, whatever the schedule.
+# Version updates: one grouped pull request per ecosystem, opened against dev.
+#
+# Security fixes are not held back by the rules below: GitHub opens them as soon as an
+# advisory is published, against the default branch, and the options of an entry that
+# sets target-branch do not apply to security updates.
+#
+# Rules that keep the noise down:
+# - Major versions are ignored (except GitHub Actions, which only publish major tags and
+#   are checked by CI itself). A major version is planned work done by hand: Capacitor
+#   for the mobile app, the Python of the Docker image, reqwest/windows in the Windows app.
+# - Tauri: each Rust crate (tauri, tauri-plugin-*) and its npm package (@tauri-apps/*)
+#   must stay on the same major.minor, otherwise `npx tauri build` refuses to build the
+#   Windows app. Dependabot moves the two sides in separate pull requests, so only patch
+#   versions are proposed for them; a Tauri minor upgrade is done by hand on both sides
+#   at once. CI does not build the Windows app: run `npx tauri build` locally before
+#   merging a change to src-tauri/Cargo.lock or to a @tauri-apps package.
 updates:
   - package-ecosystem: pip
     directory: "/"
@@ -9,6 +23,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # woob 3.7 pins packaging~=23.0 and pytest 9.2+ needs packaging>=24:
+      # pip cannot install both. Remove this rule once woob accepts a newer packaging.
+      - dependency-name: pytest
+        versions: [">=9.2"]
     groups:
       python:
         patterns: ["*"]
@@ -20,6 +41,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@tauri-apps/*"
+        update-types: ["version-update:semver-minor"]
     groups:
       npm:
         patterns: ["*"]
@@ -31,16 +57,28 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # tauri, tauri-build and every tauri-plugin-*: a plugin minor often requires a newer
+      # tauri crate, which then no longer matches @tauri-apps/api.
+      - dependency-name: "tauri*"
+        update-types: ["version-update:semver-minor"]
     groups:
       rust:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  # Image of the published Docker build. The Python version is chosen by hand
+  # (woob and the binary wheels must support it), so Python upgrades are not proposed.
   - package-ecosystem: docker
     directory: "/docker"
     target-branch: dev
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: "/"
