@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHlXR1ZTcjEyQzAwZ0ZoWHpjSjVBd1g1UVVZR2xnRkxXRWtQTyt1Nnk4UEFGMnBJY1dOWnBUbFpOOTJWWW5KazNGZnpYODMwbFNkN2VwcW5ucmdCRWdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTc5NTY2CWZpbGU6U2VzdGVyaXhfMS4yMC4xX3g2NF9mci1GUi5tc2kKbTV4R3FyaDdLczdSNjRXQTlsTFErTWlXTC8zVWpLR1VFTnBuOUJFYXErTkhtU2FzTjBGZ3NQT1dUQVhReVBDaktDRzF2ck91ejg1UzZXM2M1aUJtQ3c9PQo=",
-                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.20.1/Sesterix_1.20.1_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSCt0MFZJNFRXaC8wbDZMRlQ3YVdieWlEbWEvYmJ3SCt4aG5oVVRweE5Ob2hBZldwNHVQZXlLdFd3aDBrS1MwQ0toL0dXbFhyRXNRQ240Q1UyY2s2M1FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjEzNjUyCWZpbGU6U2VzdGVyaXhfMS4yMS4wX3g2NF9mci1GUi5tc2kKK0RjWTUwdzNwZVg2NkJyN2J5ZEp5RnRiL1BrekppTU5EQkR3VG5ieW1ETDdpRkQ3NXhONkttY2dUWWVmRDlWZzBOblNNMUFvbzJJNngrWDVUemhtQnc9PQo=",
+                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.21.0/Sesterix_1.21.0_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-18T07:39:27Z",
-    "version":  "1.20.1",
-    "notes":  "Heure reelle de la pastille et correctifs telephone"
+    "pub_date":  "2026-12-18T17:07:32Z",
+    "version":  "1.21.0",
+    "notes":  "Securite : nouvelle cle de mise a jour, PIN, assistant, Docker"
 }
