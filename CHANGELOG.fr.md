@@ -2,7 +2,7 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.20.1] - 2026-12-18
 
 - Cockpit et Budgets : un appui sur la pastille qui montre l'écart d'un montant indique maintenant quand le montant a vraiment bougé (le relevé arrivé en arrière-plan, l'opération enregistrée, l'ajustement de l'Auto-Pilote), et non le moment où il a été vu à l'écran
 - Téléphone : en mode organisation, le titre « Réserve (Runway) » du Cockpit ne passe plus sous sa jauge et le badge « Comptabilité à jour » reste dans sa tuile. Sur les téléphones étroits, « + Compte » reste dans l'écran sur la page Comptes, la durée du relevé auto reste lisible, les montants des tuiles tiennent dans leur carte, le choix du thème ne chevauche plus « Comme l'appareil », et le bouton Auto-Pilote affiche son état en entier
