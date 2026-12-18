@@ -2,7 +2,7 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.21.0] - 2026-12-18
 
 - Sécurité (appli Windows) : les mises à jour sont maintenant signées avec une nouvelle clé, protégée par un mot de passe. La prochaine mise à jour est encore acceptée par toutes les copies installées ; mieux vaut l'installer quand elle est proposée, car une copie qui la saute devra télécharger la suivante à la main depuis les versions publiées sur GitHub
 - Sécurité : un autre site ouvert dans le même navigateur ne peut plus faire agir Sesterix à sa place (par exemple restaurer une sauvegarde ou réinitialiser le coffre bancaire d'un profil sans code PIN)

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.21.0] - 2026-12-18
 
 - Security (Windows app): updates are now signed with a new key, protected by a password. The next update is still accepted by every installed copy; please install it when offered, because a copy that skips it will have to download the following version by hand from the GitHub releases
 - Security: another website open in the same browser can no longer make Sesterix act on its own (for example restore a backup or reset the bank vault on a profile without a PIN)
