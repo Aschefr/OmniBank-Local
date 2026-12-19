@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdHB2YUJwOGF3RHhSTlp0TlpOSHN4VGgwTUVSalVpN3ExUmRSQ0kybXNFZHBScGNkN3FiTGo1cTNVQ2lJa0hrRUYyZi9GL0hialU1enBCWjA1Y01OOGM5OWxCMnFiT3cwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjI2ODA2CWZpbGU6U2VzdGVyaXhfMS4yMS4xX3g2NF9mci1GUi5tc2kKYVdOVGJlcnBoUS96ODRxTktsMGxzaEhrTkp5djJZYWRFUVAvcHI3ZE4xR0FKM2cwbHo2aFFzcUJVM1ZuVHljUFBYdGh4Y29lNU1LOW0rRU9FMmJhRGc9PQo=",
-                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.21.1/Sesterix_1.21.1_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdHB2YUJwOGF3RDFKL3hkRTc0VTF6ajRqcDFEUzc1cTVGODdNZ2hFcHNPSmVXQnIrNS9zZjh3ME50dm1mOG9ISk5kdmpJTWR4cmNyTlVhN3M2L0FrYXdiakpDcDh2aEFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc2NDQyCWZpbGU6U2VzdGVyaXhfMS4yMS4yX3g2NF9mci1GUi5tc2kKZWRvUnZWTXNHWmk4VFpYOHVYazJGMm50MmRzeWJ5TkVTeU1sOXFIdGgycUFDVDhVMW9SVVdCNi9JcXNkTjVGcUZtK1pWanZtTUY5Wm04dmc1aXZhQXc9PQo=",
+                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.21.2/Sesterix_1.21.2_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-18T20:46:46Z",
-    "version":  "1.21.1",
-    "notes":  "Telephone : coffre ouvert sur le PC seulement, releves depuis le telephone, avertissement Docker"
+    "pub_date":  "2026-12-19T10:34:03Z",
+    "version":  "1.21.2",
+    "notes":  "Mises a jour Windows : nouveau fichier latest-v2.json (pont vers la nouvelle cle) ; le moteur reste en marche quand une mise a jour echoue"
 }
