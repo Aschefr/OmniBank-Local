@@ -94,6 +94,20 @@ if ($originUrl -notmatch 'Aschefr/Sesterix(\.git)?$') {
     exit 1
 }
 
+# Updater bridge to the new key (docs/BUILD_GUIDE.md, "Pont vers la nouvelle cle de mise a jour"):
+# from 1.21.2 the app reads latest-v2.json only; latest.json is read by every version up to 1.21.1.
+# Until the switch (scripts/updater_bridge_freeze.ps1) a release writes both; afterwards latest.json is frozen for good.
+$UpdaterEndpoints = @((Get-Content "src-tauri\tauri.conf.json" -Raw | ConvertFrom-Json).plugins.updater.endpoints)
+if ($UpdaterEndpoints.Count -eq 0 -or ($UpdaterEndpoints | Where-Object { $_ -notmatch '/latest-v2\.json$' })) {
+    Write-Host "ERROR: src-tauri/tauri.conf.json must list .../latest-v2.json updater endpoints only (latest.json belongs to versions up to 1.21.1)" -ForegroundColor Red
+    exit 1
+}
+$LegacyManifestFrozen = Test-Path "latest.json.frozen"
+if ($LegacyManifestFrozen -and (git status --porcelain -- latest.json latest.json.frozen)) {
+    Write-Host "ERROR: latest.json is frozen (latest.json.frozen) but has local changes: git checkout -- latest.json latest.json.frozen" -ForegroundColor Red
+    exit 1
+}
+
 # Check for uncommitted changes (informational only — script commits all at step 6)
 $dirty = git status --porcelain 2>&1
 if ($dirty) {
@@ -227,8 +241,8 @@ if (-not $sigB64) {
 }
 Write-Host "  Signature length: $($sigB64.Length) chars" -ForegroundColor Green
 
-# --- Step 5: Update latest.json ---
-Write-Host "`n[5/8] Updating latest.json..." -ForegroundColor Yellow
+# --- Step 5: Update latest-v2.json (and latest.json until the switch) ---
+Write-Host "`n[5/8] Updating latest-v2.json..." -ForegroundColor Yellow
 $pubDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 $latestJson = @{
     version = $Version
@@ -243,8 +257,15 @@ $latestJson = @{
 } | ConvertTo-Json -Depth 10
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding $False
-[System.IO.File]::WriteAllText((Join-Path $PWD "latest.json"), $latestJson, $utf8NoBom)
-Write-Host "  latest.json updated (No BOM)" -ForegroundColor Green
+[System.IO.File]::WriteAllText((Join-Path $PWD "latest-v2.json"), $latestJson, $utf8NoBom)
+Write-Host "  latest-v2.json updated (No BOM)" -ForegroundColor Green
+if ($LegacyManifestFrozen) {
+    Write-Host "  latest.json left untouched: frozen for versions up to 1.21.1 (latest.json.frozen)" -ForegroundColor DarkGray
+} else {
+    # Transition: 1.21.0 and 1.21.1 (new key, read latest.json) move to this release
+    [System.IO.File]::WriteAllText((Join-Path $PWD "latest.json"), $latestJson, $utf8NoBom)
+    Write-Host "  latest.json updated too (transition for 1.21.0/1.21.1, until scripts/updater_bridge_freeze.ps1)" -ForegroundColor Green
+}
 
 if ($DryRun) {
     Write-Host "`n[DRY RUN] Stopping before git operations." -ForegroundColor Yellow

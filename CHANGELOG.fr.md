@@ -2,6 +2,11 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [1.21.2] - 2026-12-19
+
+- Appli Windows : les mises à jour viennent maintenant d'un nouveau fichier de mise à jour. Les copies antérieures à la 1.21.0, qui utilisent encore l'ancienne clé de mise à jour, pourront bientôt de nouveau se mettre à jour seules, sans télécharger l'installateur à la main
+- Appli Windows : quand une mise à jour échoue (par exemple un téléchargement qui ne peut pas être vérifié), l'appli continue de fonctionner. Jusqu'ici, elle affichait « Erreur de chargement » jusqu'à ce qu'on la ferme et la rouvre
+
 ## [1.21.1] - 2026-12-18
 
 - Accès depuis le téléphone (appli Windows) : la connexion depuis le téléphone n'est pas chiffrée, donc le coffre bancaire ne s'ouvre plus et les banques ne s'ajoutent plus depuis le téléphone. Un message l'explique avant toute saisie : cela se fait sur le PC. Une fois le coffre ouvert sur le PC, un téléphone associé peut lancer un relevé (« Synchroniser », « Relever en ligne » ou une demande à l'assistant) sans rien saisir. Un téléphone associé le reste maintenant 90 jours après sa dernière visite, renouvelés à chaque usage, au lieu de 400 jours ; les téléphones déjà associés le restent. Chaque téléphone de la liste reçoit « Associer à nouveau », qui annule son ancienne association et affiche un nouveau code

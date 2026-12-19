@@ -47,7 +47,7 @@ Target: Privacy-conscious individuals; French associations/CSE needing lightweig
   1. Synchroniser `README.md` (badges de version et sections nouveautés FR & EN).
   2. Compiler et valider le sidecar PyInstaller (`scripts/build_sidecar_onedir.ps1` + smoke test health check).
   3. Compiler le paquet MSI avec Tauri (`npx tauri build`) et exécuter le smoke test d'extraction administrative (`scripts/test_msi_smoke.ps1`).
-  4. Signer numériquement le MSI (`scripts/gen-keys`) et injecter la signature base64 dans `latest.json` (sans BOM).
+  4. Signer numériquement le MSI (`scripts/gen-keys`) et injecter la signature base64 dans `latest-v2.json` (sans BOM). `latest.json` ne sert qu'aux versions ≤ 1.21.1 : figé après la bascule (`scripts/updater_bridge_freeze.ps1`, voir `docs/BUILD_GUIDE.md`).
   5. Commiter, tagger et pousser sur `main`.
   6. Créer la release GitHub avec le binaire `.msi` téléversé via `gh release create`.
   7. Builder et pousser l'image Docker (`aschefr/sesterix:X.Y.Z` et `:latest`, plus `aschefr/omnibank-local` jusqu'à fin mars 2027).

@@ -90,7 +90,8 @@ OmniBank-Local/
 ├── static/                       # Frontend (HTML/CSS/JS)
 ├── run_server.py                 # Point d'entrée PyInstaller
 ├── package.json                  # Deps npm (Tauri CLI + plugins)
-├── latest.json                   # Manifeste updater (GitHub)
+├── latest-v2.json                # Manifeste updater lu à partir de la 1.21.2 (GitHub)
+├── latest.json                   # Manifeste updater des versions ≤ 1.21.1 (figé après la bascule)
 ├── scripts/
 │   ├── build_sidecar_onedir.ps1  # Script de build PyInstaller (--onedir spec)
 │   ├── test_msi_smoke.ps1        # Validation automatisee MSI par extraction administrative
@@ -289,7 +290,18 @@ brut du .sig, mais son encodage base64 complet) :
 |---------|-------------|-----|-------|
 | **Clé privée** | `..\.secrets\sesterix-updater\updater.key` + `password.txt` (à côté du dossier du projet) | ❌ hors dépôt (à sauvegarder) | **NE PAS PERDRE** — si perdue, impossible de signer les futures mises à jour |
 | **Clé publique** | `.secrets\sesterix-updater\updater.pub.b64` | ✅ copiée dans `tauri.conf.json` | |
-| Ancienne clé (avant 2026-12) | `src-tauri/.tauri-private-key` | ❌ gitignored, mais **publique dans l'historique** | Sert uniquement à signer la release de transition |
+| Ancienne clé (avant 2026-12) | `src-tauri/.tauri-private-key` | ❌ gitignored, mais **publique dans l'historique** | Sert à la release de transition (1.21.0) et à la bascule de `latest.json` (« Pont vers la nouvelle clé ») |
+
+### Pont vers la nouvelle clé de mise à jour (décembre 2026)
+
+Toutes les versions jusqu'à la 1.21.1 lisent `latest.json`. Celles jusqu'à la 1.20.1 (depuis la 1.0.3) ne font confiance qu'à l'**ancienne** clé, la 1.21.0 et la 1.21.1 qu'à la **nouvelle**, et `latest.json` ne porte qu'une signature. Le pont :
+
+1. **1.21.2** lit `latest-v2.json` seulement (`plugins.updater.endpoints`), jamais `latest.json`. `release.ps1` écrit `latest-v2.json` à chaque sortie.
+2. **Transition (environ 2 semaines)** : `release.ps1` écrit aussi `latest.json`, avec la nouvelle clé : la 1.21.0 et la 1.21.1 passent à la 1.21.2. Les versions ≤ 1.20.1 affichent encore « Erreur de mise a jour » si l'on accepte la mise à jour (et leur moteur reste arrêté jusqu'au redémarrage de l'appli).
+3. **Bascule**, une seule fois, depuis `main` : `.\scripts\updater_bridge_freeze.ps1` (essai à blanc : `-DryRun`). Le script télécharge le MSI de la version proposée par `latest-v2.json`, vérifie qu'il est identique à celui de GitHub, le signe avec l'ancienne clé (`src-tauri/.tauri-private-key`), contrôle la signature avec la clé publique des versions 1.0.3 à 1.20.1, puis écrit `latest.json` et `latest.json.frozen`. Il ne commite ni ne pousse : relire, puis `git add latest.json latest.json.frozen`, commit, `git push origin main --force`.
+4. **Après la bascule** : les versions ≤ 1.20.1 installent seules cette version, puis suivent `latest-v2.json`. `release.ps1` ne touche plus à `latest.json` (il refuse de publier si `latest.json` a été modifié), et `tests/test_updater_bridge.py` échoue si `latest.json` change. Une copie restée en 1.21.0 ou 1.21.1 doit installer le MSI à la main.
+
+L'ancienne clé est publique dans l'historique git : s'en servir pour la bascule n'ajoute aucun risque, car seules les versions qui lui font déjà confiance lisent `latest.json`.
 
 > ⚠️ **Bootstrap** : Si vous changez les clés de signature, les utilisateurs avec
 > l'ancienne clé publique ne pourront pas vérifier les nouvelles mises à jour.
@@ -310,7 +322,8 @@ Avant de lancer un build ou d'exécuter le script de release, vous devez impéra
 | **`CHANGELOG.md`** | `## [X.Y.Z] - YYYY-MM-DD` | Ajouter la section détaillée des changements |
 | **`README.md` (🇫🇷 Section)** | Badge + `## 🆕 Dernières Mises à Jour (vX.Y.Z)` | Mettre à jour le badge de version (`img.shields.io`) et insérer le résumé FR |
 | **`README.md` (🇺🇸 Section)** | Badge + `## 🆕 Recent Updates (vX.Y.Z)` | Mettre à jour le badge US (`img.shields.io`) et insérer le résumé EN obligatoire |
-| **`latest.json`** | `"version": "X.Y.Z"` + signature base64 | Manifeste de l'updater (géré automatiquement par `scripts/release.ps1`) |
+| **`latest-v2.json`** | `"version": "X.Y.Z"` + signature base64 | Manifeste de l'updater à partir de la 1.21.2 (géré automatiquement par `scripts/release.ps1`) |
+| **`latest.json`** | ne plus y toucher après la bascule | Manifeste des versions ≤ 1.21.1 : écrit par `release.ps1` pendant la transition, puis figé par `scripts/updater_bridge_freeze.ps1` (voir « Pont vers la nouvelle clé ») |
 
 > [!IMPORTANT]
 > Ne publiez jamais une version sans avoir préalablement synchronisé la version dans `package.json`, `tauri.conf.json`, et le **README.md (badges et nouveautés en FR et EN)**.
@@ -340,13 +353,13 @@ Le script effectue dans l'ordre :
 4. Build MSI via `npx tauri build`
 4b. **Smoke Test automatisé du MSI** (`scripts/test_msi_smoke.ps1` via extraction administrative)
 5. Signature MSI via `scripts/gen-keys`
-6. Mise a jour de `latest.json` avec la signature base64
+6. Mise a jour de `latest-v2.json` avec la signature base64 (et de `latest.json` tant que la bascule n'est pas faite)
 7. Git commit + tag + push
 8. Creation de la GitHub Release avec upload du MSI
 9. Build de l'image Docker (`Dockerfile.standalone`) pour **amd64 et arm64** (`docker buildx --platform linux/amd64,linux/arm64 --push`) et push vers Docker Hub (`aschefr/sesterix`, et aussi `aschefr/omnibank-local` jusqu'à fin mars 2027). Nécessite le magasin d'images containerd de Docker Desktop (`docker info` → `driver-type: io.containerd.snapshotter.v1`).
 
 > [!IMPORTANT]
-> Le script commite sur la branche courante mais pousse `main` : lancez-le **depuis `main`**, après avoir ramené `main` au niveau de `dev` (`git checkout main && git merge --ff-only dev`). Lancé depuis `dev`, le tag et `latest.json` ne seraient pas publiés sur `main` et l'auto-update ne verrait pas la version.
+> Le script commite sur la branche courante mais pousse `main` : lancez-le **depuis `main`**, après avoir ramené `main` au niveau de `dev` (`git checkout main && git merge --ff-only dev`). Lancé depuis `dev`, le tag et `latest-v2.json` ne seraient pas publiés sur `main` et l'auto-update ne verrait pas la version.
 
 > [!NOTE]
 > Les images Docker et le sidecar Windows épinglent le trousseau du dépôt de modules woob (`docker/woob-keyring/`). Sur Docker, `docker/check_woob_keyring.py` fait échouer le build s'il manque `gpgv` ou le trousseau. Sur Windows, pas de `gpgv` : `app/services/bank_sync/openpgp_verify.py` vérifie les signatures en Python (RSA et SHA-2 uniquement, tout le reste est refusé), et `tests/test_woob_trust.py` couvre les remplacements posés sur woob : à relancer à chaque changement de version de woob. Après un changement de version majeure de woob, l'URL du dépôt change : récupérer le nouveau `trusted.gpg` sur `updates.woob.tech`, comparer ses empreintes avec `modules/.keys/` du dépôt GitLab de woob, puis renommer les deux fichiers d'après cette URL. Le contenu du fichier `.version` est le `key_update` de `modules.list`. Si woob change de type de clé (autre que RSA), les modules sont refusés et un avertissement apparaît dans les logs : `openpgp_verify.py` doit alors être étendu.
@@ -437,7 +450,7 @@ else:
 | `bundle.targets` | `["msi", "nsis"]` | Formats d'installateur Windows (voir section ci-dessous) |
 | `bundle.windows.wix.language` | `"fr-FR"` | Installateur MSI en francais |
 | `bundle.windows.nsis.installMode` | `"perMachine"` | NSIS installe dans `C:\Program Files\` (tous les utilisateurs) |
-| `plugins.updater.endpoints` | `[.../Aschefr/Sesterix/main/latest.json, .../Aschefr/OmniBank-Local/main/latest.json]` | Manifeste de mise a jour : le nouveau depot d'abord, l'ancien nom en secours (essayes dans l'ordre). `release.ps1` refuse de publier si `origin` ne vise pas `Aschefr/Sesterix`. |
+| `plugins.updater.endpoints` | `[.../Aschefr/Sesterix/main/latest-v2.json, .../Aschefr/OmniBank-Local/main/latest-v2.json]` | Manifeste de mise a jour : le nouveau depot d'abord, l'ancien nom en secours (essayes dans l'ordre). Jamais `latest.json`, même en secours (voir « Pont vers la nouvelle clé ») : `release.ps1` et `tests/test_updater_bridge.py` le refusent. `release.ps1` refuse aussi de publier si `origin` ne vise pas `Aschefr/Sesterix`. |
 | `plugins.updater.pubkey` | `dW50cnVzd...` | Cle publique pour verifier les signatures |
 
 #### Deux installateurs Windows
@@ -745,3 +758,11 @@ def migrate_db(engine):
         if 'new_column' not in cols:
             conn.execute(text("ALTER TABLE transactions ADD COLUMN new_column TEXT"))
 ```
+
+### 21. Mise à jour refusée = moteur arrêté (jusqu'à la 1.21.1)
+
+**Symptôme** : après « Echec de la mise a jour » (signature refusée, téléchargement coupé), l'appli affiche « Erreur de chargement » jusqu'à ce qu'on la ferme et la rouvre.
+
+**Cause** : jusqu'à la 1.21.1, `download_and_install` arrêtait le moteur dans le rappel `on_download_finish`, qui passe **avant** la vérification de la signature, et rien ne le relançait en cas d'échec.
+
+**Solution (1.21.2)** : `src-tauri/src/update_flow.rs`. `download()` rend le paquet déjà vérifié, le moteur n'est arrêté qu'ensuite, juste avant `install()`, et il est relancé (puis la fenêtre rechargée) si l'installation échoue. Les tests `cargo test` de ce fichier vérifient l'ordre. Les versions déjà installées gardent le défaut : fermer puis rouvrir l'appli.

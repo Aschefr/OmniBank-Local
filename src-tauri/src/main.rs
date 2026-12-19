@@ -2,6 +2,7 @@
 
 mod app_dirs;
 mod tray;
+mod update_flow;
 mod windows_hello;
 
 use tauri::Manager;
@@ -176,6 +177,136 @@ fn wait_for_bank_sync_commit() {
     }
 }
 
+/// Journal du moteur : %APPDATA%\Sesterix\logs\sidecar.log (%APPDATA%\OmniBank\logs\ pour les installations d'avant le renommage).
+fn sidecar_log_path() -> PathBuf {
+    let log_dir = app_dirs::roaming_app_dir().join("logs");
+    let _ = std::fs::create_dir_all(&log_dir);
+    log_dir.join("sidecar.log")
+}
+
+/// Démarre le moteur (au lancement, et pour le relancer après une mise à jour qui a échoué).
+/// `fresh_log` : repartir d'un journal vide (lancement) ou y ajouter la suite (relance).
+fn spawn_sidecar(app: &tauri::AppHandle, fresh_log: bool) -> std::io::Result<()> {
+    use std::process::Stdio;
+    let resource_dir = app.path().resource_dir().map_err(std::io::Error::other)?;
+    let exe_path = resource_dir.join("resources").join(app_dirs::ENGINE_DIR).join(app_dirs::ENGINE_EXE);
+
+    let mut child = std::process::Command::new(exe_path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .creation_flags(0x08000000) // CREATE_NO_WINDOW
+        .spawn()?;
+
+    let pid = child.id();
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+
+    if let Some(state) = app.try_state::<SidecarState>() {
+        if let Ok(mut guard) = state.child.lock() {
+            *guard = Some(child);
+        }
+        if let Ok(mut guard) = state.pid.lock() {
+            *guard = Some(pid);
+        }
+    } else {
+        app.manage(SidecarState {
+            child: Mutex::new(Some(child)),
+            pid: Mutex::new(Some(pid)),
+        });
+    }
+
+    // Log sidecar output in background threads and write to sidecar.log
+    let log_file_path = sidecar_log_path();
+    let log_path_clone1 = log_file_path.clone();
+    let log_path_clone2 = log_file_path;
+
+    std::thread::spawn(move || {
+        use std::io::{BufRead, BufReader, Write};
+        let mut options = std::fs::OpenOptions::new();
+        options.create(true);
+        if fresh_log {
+            options.write(true).truncate(true);
+        } else {
+            options.append(true);
+        }
+        let mut file = options.open(&log_path_clone1).ok();
+        if let Some(out) = stdout {
+            let reader = BufReader::new(out);
+            for line in reader.lines() {
+                if let Ok(l) = line {
+                    println!("[sidecar:out] {}", l);
+                    if let Some(ref mut f) = file {
+                        let _ = writeln!(f, "[out] {}", l);
+                        let _ = f.flush();
+                    }
+                }
+            }
+        }
+    });
+    std::thread::spawn(move || {
+        use std::io::{BufRead, BufReader, Write};
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log_path_clone2)
+            .ok();
+        if let Some(err) = stderr {
+            let reader = BufReader::new(err);
+            for line in reader.lines() {
+                if let Ok(l) = line {
+                    eprintln!("[sidecar:err] {}", l);
+                    if let Some(ref mut f) = file {
+                        let _ = writeln!(f, "[err] {}", l);
+                        let _ = f.flush();
+                    }
+                }
+            }
+        }
+    });
+    Ok(())
+}
+
+/// Arrête le moteur juste avant l'installation d'une mise à jour déjà vérifiée.
+fn stop_sidecar_for_update(app: &tauri::AppHandle) {
+    println!("[updater] Paquet vérifié, arrêt du moteur avant l'installation...");
+    if let Some(state) = app.try_state::<SidecarState>() {
+        kill_sidecar(&state);
+    }
+    app_dirs::kill_engines();
+    std::thread::sleep(Duration::from_millis(500));
+}
+
+/// Relance le moteur après une installation qui a échoué, puis recharge la fenêtre quand il répond.
+/// Appels bloquants : à lancer dans un thread à part, jamais dans le runtime async.
+fn restart_sidecar(app: &tauri::AppHandle) {
+    eprintln!("[updater] Relance du moteur après l'échec de la mise à jour...");
+    app_dirs::kill_engines();
+    std::thread::sleep(Duration::from_millis(300));
+    if let Err(e) = spawn_sidecar(app, false) {
+        eprintln!("[updater] Impossible de relancer le moteur : {}", e);
+        return;
+    }
+    for _ in 0..75 {
+        if let Ok(resp) = reqwest::blocking::get("http://127.0.0.1:8434/api/health") {
+            if resp.status().is_success() {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.navigate("http://127.0.0.1:8434".parse().unwrap());
+                }
+                eprintln!("[updater] Moteur relancé.");
+                return;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    eprintln!("[updater] Le moteur relancé ne répond pas après 15 s.");
+}
+
+fn reset_window_title(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.eval("document.title = 'Sesterix';");
+    }
+}
+
 fn main() {
     let start_hidden = std::env::args().any(|arg| arg == tray::START_HIDDEN_ARG);
 
@@ -273,86 +404,17 @@ fn main() {
             */
             
             // NEW WAY (ONEDIR)
-            use std::process::Stdio;
-            let resource_dir = app.path().resource_dir().expect("Failed to get resource dir");
-            let sidecar_dir = resource_dir.join("resources").join(app_dirs::ENGINE_DIR);
-            let exe_path = sidecar_dir.join(app_dirs::ENGINE_EXE);
-
-            // Logs in %APPDATA%\Sesterix\logs\ (%APPDATA%\OmniBank\logs\ for installs made before the rename)
-            let log_dir = app_dirs::roaming_app_dir().join("logs");
-            let _ = std::fs::create_dir_all(&log_dir);
-            let log_file_path = log_dir.join("sidecar.log");
-
             // Ancien dossier du moteur (omnibank-api, et son doublon imbriqué d'avant la v1.0.87) :
             // l'installeur ne retire pas toujours ces résidus après une mise à jour.
+            let resource_dir = app.path().resource_dir().expect("Failed to get resource dir");
             let legacy_engine_dir = resource_dir.join("resources").join("omnibank-api");
             if legacy_engine_dir.is_dir() {
                 eprintln!("[cleanup] Suppression de l'ancien moteur: {:?}", legacy_engine_dir);
                 let _ = std::fs::remove_dir_all(&legacy_engine_dir);
             }
-            
-            let mut child = std::process::Command::new(exe_path)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .creation_flags(0x08000000) // CREATE_NO_WINDOW
-                .spawn()
-                .expect("Failed to spawn sidecar from resources");
-                
-            let pid = child.id();
-            
-            let stdout = child.stdout.take();
-            let stderr = child.stderr.take();
-            
-            app.manage(SidecarState {
-                child: Mutex::new(Some(child)),
-                pid: Mutex::new(Some(pid)),
-            });
-            
-            // Log sidecar output in background threads and write to sidecar.log
-            let log_path_clone1 = log_file_path.clone();
-            let log_path_clone2 = log_file_path.clone();
 
-            std::thread::spawn(move || {
-                use std::io::{BufRead, BufReader, Write};
-                let mut file = std::fs::OpenOptions::new()
-                    .create(true)
-                    .write(true)
-                    .truncate(true)
-                    .open(&log_path_clone1)
-                    .ok();
-                if let Some(out) = stdout {
-                    let reader = BufReader::new(out);
-                    for line in reader.lines() {
-                        if let Ok(l) = line {
-                            println!("[sidecar:out] {}", l);
-                            if let Some(ref mut f) = file {
-                                let _ = writeln!(f, "[out] {}", l);
-                                let _ = f.flush();
-                            }
-                        }
-                    }
-                }
-            });
-            std::thread::spawn(move || {
-                use std::io::{BufRead, BufReader, Write};
-                let mut file = std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(&log_path_clone2)
-                    .ok();
-                if let Some(err) = stderr {
-                    let reader = BufReader::new(err);
-                    for line in reader.lines() {
-                        if let Ok(l) = line {
-                            eprintln!("[sidecar:err] {}", l);
-                            if let Some(ref mut f) = file {
-                                let _ = writeln!(f, "[err] {}", l);
-                                let _ = f.flush();
-                            }
-                        }
-                    }
-                }
-            });
+            spawn_sidecar(app.handle(), true).expect("Failed to spawn sidecar from resources");
+            let log_file_path = sidecar_log_path();
 
             // Wait for the API server to become ready before showing the window
             let app_handle = app.handle().clone();
@@ -528,31 +590,33 @@ async fn check_for_updates(app: tauri::AppHandle) {
 
                 println!("[updater] Downloading update v{}...", version);
 
-                let app_handle = app.clone();
                 let mut downloaded: u64 = 0;
-                let download_result = update.download_and_install(
-                    move |chunk_len, total| {
-                        downloaded += chunk_len as u64;
-                        if let Some(t) = total {
-                            let pct = (downloaded as f64 / t as f64 * 100.0) as u32;
-                            if pct % 10 == 0 {
-                                println!("[updater] Download progress: {}%", pct);
-                            }
+                let on_chunk = move |chunk_len: usize, total: Option<u64>| {
+                    downloaded += chunk_len as u64;
+                    if let Some(t) = total {
+                        let pct = (downloaded as f64 / t as f64 * 100.0) as u32;
+                        if pct % 10 == 0 {
+                            println!("[updater] Download progress: {}%", pct);
                         }
+                    }
+                };
+                // download() vérifie la signature avant de rendre le paquet : le moteur n'est arrêté
+                // qu'après, et relancé si l'installation échoue (update_flow.rs).
+                let update_ref = &update;
+                let app_for_restart = app.clone();
+                let update_result = update_flow::run_update(
+                    move || async move {
+                        update_ref.download(on_chunk, || {}).await.map_err(|e| e.to_string())
                     },
+                    || stop_sidecar_for_update(&app),
+                    |bytes| update_ref.install(bytes).map_err(|e| e.to_string()),
                     move || {
-                        println!("[updater] Download complete, killing sidecar before install...");
-                        if let Some(state) = app_handle.try_state::<SidecarState>() {
-                            kill_sidecar(&state);
-                        }
-                        app_dirs::kill_engines();
-                        std::thread::sleep(Duration::from_millis(500));
-                        println!("[updater] Sidecar killed, proceeding with install...");
+                        std::thread::spawn(move || restart_sidecar(&app_for_restart));
                     },
                 ).await;
 
-                match download_result {
-                    Ok(_) => {
+                match update_result {
+                    Ok(()) => {
                         println!("[updater] Update installed, restarting...");
                         let app2 = app.clone();
                         let handle = std::thread::spawn(move || {
@@ -567,7 +631,8 @@ async fn check_for_updates(app: tauri::AppHandle) {
                         app.restart();
                     }
                     Err(e) => {
-                        eprintln!("[updater] Install failed: {}", e);
+                        eprintln!("[updater] Update failed: {:?}", e);
+                        reset_window_title(&app);
                         let app2 = app.clone();
                         let err_msg = format!("Echec de la mise a jour :\n{}", e);
                         let handle = std::thread::spawn(move || {
@@ -578,9 +643,7 @@ async fn check_for_updates(app: tauri::AppHandle) {
                                 .blocking_show();
                         });
                         let _ = handle.join();
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.eval("document.title = 'Sesterix';");
-                        }
+                        reset_window_title(&app);
                     }
                 }
             }

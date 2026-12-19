@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.21.2] - 2026-12-19
+
+- Windows app: updates now come from a new update file. Copies older than 1.21.0, which still use the previous update key, will soon be able to update on their own again, without downloading the installer by hand
+- Windows app: when an update fails (for example a download that cannot be checked), the app keeps working. Until now it showed « Erreur de chargement » until it was closed and reopened
+
 ## [1.21.1] - 2026-12-18
 
 - Phone access (Windows app): the connection from the phone is not encrypted, so the bank vault can no longer be opened and banks can no longer be added from the phone. A message explains it before anything is typed: this is done on the PC. Once the vault is open on the PC, a paired phone can start a statement (« Synchronize », « Fetch online » or a request to the assistant) without typing anything. A paired phone now stays paired for 90 days after its last visit, renewed on each use, instead of 400 days; phones already paired stay paired. Each phone in the list gets « Pair again », which cancels its old pairing and shows a new code
